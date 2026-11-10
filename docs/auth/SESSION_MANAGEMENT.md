@@ -7,7 +7,7 @@ DentiPro utilise une gestion de session basée sur les JWT de Supabase et stock�
 1. **Connexion** : `signInWithPassword()` génère un JWT (Access Token) et un Refresh Token.
 2. **Stockage** : Le client Supabase enregistre ces tokens dans les cookies du navigateur.
 3. **Transmission** : À chaque requête vers Next.js, les cookies sont envoyés automatiquement.
-4. **Validation (Edge)** : Le `middleware.ts` lit les cookies, valide la session via `supabase.auth.getUser()`, et rafraîchit automatiquement le JWT si nécessaire.
+4. **Validation (Edge)** : Le proxy (`src/proxy.ts`) lit les cookies, valide la session via `supabase.auth.getUser()`, et rafraîchit automatiquement le JWT si nécessaire.
 5. **Utilisation (Serveur)** : Les API et Server Actions utilisent `createClientServer()` pour accéder à la session de manière sécurisée.
 
 ## Sécurité des Cookies

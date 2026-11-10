@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
 import { requireRoles } from '@/lib/auth/guards';
-import { rdvDbToApi, rdvApiToDb } from '@/lib/mappers/rdv';
-import { rdvCreateSchema, rdvCalendarQuerySchema } from '@/lib/validations/rdv';
+import { rdvDbToApi, rdvApiToDb } from '@/features/agenda/mappers/rdv';
+import { rdvCreateSchema, rdvCalendarQuerySchema } from '@/features/agenda/schemas/rdv';
 
 // ============================================================
 // GET /api/rdv — Liste des RDV (filtres par plage de dates)

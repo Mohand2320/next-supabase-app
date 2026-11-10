@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
 import { requireRoles } from '@/lib/auth/guards';
-import { addToQueueSchema } from '@/lib/validations/queue';
+import { addToQueueSchema } from '@/features/queue/schemas/queue';
 
 export async function GET(req: NextRequest) {
   const guard = await requireRoles(['admin', 'dentiste', 'assistant']);

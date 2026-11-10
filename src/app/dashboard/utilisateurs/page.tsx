@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { getUsersList, toggleUserStatus, deleteUser } from '@/services/admin.service';
-import type { AdminUserListItem } from '@/services/admin.service';
+import { getUsersList, toggleUserStatus, deleteUser } from '@/features/users/services/admin.service';
+import type { AdminUserListItem } from '@/features/users/services/admin.service';
 import { Search, Plus, Shield, User, Loader2, Power, Pencil, Trash2 } from 'lucide-react';
 import { RowActions } from '@/components/ui/row-actions';
-import CreateUserModal from '@/components/admin/CreateUserModal';
-import EditUserModal from '@/components/admin/EditUserModal';
+import CreateUserModal from '@/features/users/components/CreateUserModal';
+import EditUserModal from '@/features/users/components/EditUserModal';
 import { createClientBrowser } from '@/lib/supabase/client';
 
 export default function UtilisateursPage() {

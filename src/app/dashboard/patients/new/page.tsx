@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Save, Loader2, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { PatientInsert } from '@/types/patient';
+import type { PatientInsert } from '@/features/patients/types/patient';
 
 export default function NewPatientPage() {
   const router = useRouter();

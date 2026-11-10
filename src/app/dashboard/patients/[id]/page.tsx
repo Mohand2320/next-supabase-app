@@ -7,11 +7,11 @@ import {
   Calendar, AlertTriangle, PlusCircle, Eye, X, AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Patient, Treatment, TreatmentInsert } from '@/types/patient';
-import PatientOdontogramDrawer from '@/components/patients/PatientOdontogramDrawer';
+import type { Patient, Treatment, TreatmentInsert } from '@/features/patients/types/patient';
+import PatientOdontogramDrawer from '@/features/patients/components/PatientOdontogramDrawer';
 import { RowActions } from '@/components/ui/row-actions';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
-import { deleteTreatment } from '@/services/patient.service';
+import { deleteTreatment } from '@/features/patients/services/patient.service';
 
 export default function PatientDetailPage() {
   const router = useRouter();

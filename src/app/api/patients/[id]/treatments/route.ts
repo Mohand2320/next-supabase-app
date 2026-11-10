@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { treatmentSchema } from '@/lib/validations/patient';
+import { treatmentSchema } from '@/features/patients/schemas/patient';
 
 /**
  * GET /api/patients/[id]/treatments

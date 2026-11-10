@@ -21,7 +21,7 @@ Supabase gère :
 - La génération et la rotation des JWT
 - La délivrance de cookies sécurisés
 
-### 2. Middleware Next.js (`src/middleware.ts`)
+### 2. Middleware Next.js (`src/proxy.ts`)
 Le middleware s'exécute à la périphérie (Edge) sur chaque requête :
 - **Authentification** : Vérifie la validité du JWT via `supabase.auth.getUser()`
 - **Statut du compte** : Vérifie la colonne `is_active` dans la base de données

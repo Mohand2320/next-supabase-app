@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { patientSchema } from '@/lib/validations/patient';
-import { apiToDb, dbToApi, profileApiToDb } from '@/lib/mappers/patient';
+import { patientSchema } from '@/features/patients/schemas/patient';
+import { apiToDb, dbToApi, profileApiToDb } from '@/features/patients/mappers/patient';
 
 /**
  * GET /api/patients/[id]

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Save, Loader2, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { PatientUpdate } from '@/types/patient';
+import type { PatientUpdate } from '@/features/patients/types/patient';
 
 export default function EditPatientPage() {
   const router = useRouter();

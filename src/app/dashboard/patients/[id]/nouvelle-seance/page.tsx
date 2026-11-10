@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClientServer } from '@/lib/supabase/server';
-import NouvelleSeanceForm from '@/components/seance-form/NouvelleSeanceForm';
-import { getCatalogueActes } from '@/components/seance-form/seance.service';
+import NouvelleSeanceForm from '@/features/seances/components/NouvelleSeanceForm';
+import { getCatalogueActes } from '@/features/seances/services/seance.service';
 import { ArrowLeft, User, Calendar, Activity, Clock } from 'lucide-react';
 import Link from 'next/link';
 

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
 import { requireRoles } from '@/lib/auth/guards';
-import { apiToDb, dbToApi, profileApiToDb } from '@/lib/mappers/patient';
-import { patientListQuerySchema, patientSchema } from '@/lib/validations/patient';
+import { apiToDb, dbToApi, profileApiToDb } from '@/features/patients/mappers/patient';
+import { patientListQuerySchema, patientSchema } from '@/features/patients/schemas/patient';
 
 function startOfDay(date: Date) {
   const result = new Date(date);

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Wallet, TrendingUp, Activity, FileSpreadsheet, AlertCircle, Loader2 } from 'lucide-react';
-import { formatMontant } from '@/components/seance-form/types';
+import { formatMontant } from '@/features/seances/types/seance';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 

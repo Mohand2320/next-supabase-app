@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { rdvConvertPatientSchema } from '@/lib/validations/rdv';
-import { rdvDbToApi } from '@/lib/mappers/rdv';
+import { rdvConvertPatientSchema } from '@/features/agenda/schemas/rdv';
+import { rdvDbToApi } from '@/features/agenda/mappers/rdv';
 
 // ============================================================
 // POST /api/rdv/[id]/convert-patient

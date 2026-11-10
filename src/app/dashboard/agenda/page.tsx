@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { useAgenda } from '@/hooks/useAgenda';
-import AgendaHeader from '@/components/agenda/AgendaHeader';
-import AgendaCalendar from '@/components/agenda/AgendaCalendar';
-import RdvDrawer from '@/components/agenda/RdvDrawer';
-import RdvCreateModal from '@/components/agenda/RdvCreateModal';
-import RdvCancelModal from '@/components/agenda/RdvCancelModal';
-import PatientConversionModal from '@/components/agenda/PatientConversionModal';
+import { useAgenda } from '@/features/agenda/hooks/useAgenda';
+import AgendaHeader from '@/features/agenda/components/AgendaHeader';
+import AgendaCalendar from '@/features/agenda/components/AgendaCalendar';
+import RdvDrawer from '@/features/agenda/components/RdvDrawer';
+import RdvCreateModal from '@/features/agenda/components/RdvCreateModal';
+import RdvCancelModal from '@/features/agenda/components/RdvCancelModal';
+import PatientConversionModal from '@/features/agenda/components/PatientConversionModal';
 
 export default function AgendaPage() {
   const agenda = useAgenda();

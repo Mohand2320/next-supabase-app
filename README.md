@@ -12,10 +12,10 @@ npm run dev        # Lance le serveur local
 ```
 
 📚 **Documentation:**
-- [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md) - 📖 Index complet de la documentation
-- [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) - ⚡ Commandes essentielles
-- [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md) - 🔧 Configuration DEV/PROD
-- [INSTALLATION_CHECKLIST.md](./INSTALLATION_CHECKLIST.md) - 📋 Checklist complète
+- [docs/README.md](./docs/README.md) - 📖 Index complet de la documentation
+- [Référence rapide](./docs/setup/reference-rapide.md) - ⚡ Commandes essentielles
+- [Environnements](./docs/setup/environnements.md) - 🔧 Configuration DEV/PROD
+- [Installation](./docs/setup/installation.md) - 📋 Checklist complète
 
 ## 🛡️ Architecture de Sécurité
 
@@ -28,7 +28,7 @@ Cette application implémente une stratégie de sécurité multicouche ("Defense
   - `src/lib/supabase/server.ts` : Client sécurisé pour le code serveur (Server Components, Route Handlers).
 
 ### 2. Protection des Routes (Middleware)
-- **Middleware Global (`src/middleware.ts`)** : 
+- **Middleware Global (`src/proxy.ts`)** : 
   - Intercepte toutes les requêtes pour vérifier la session.
   - Protège automatiquement le répertoire `/dashboard`.
   - Redirige les utilisateurs non-authentifiés vers `/login`.

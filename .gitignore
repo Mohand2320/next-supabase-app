@@ -42,3 +42,13 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# CodeGraph index
+.codegraph/
+
+# IDE
+.idea/
+
+# Sauvegardes locales de secrets — ne jamais versionner
+*keys-backup*.txt
+!.env.example

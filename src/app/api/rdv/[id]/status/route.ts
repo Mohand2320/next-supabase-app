@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { rdvDbToApi } from '@/lib/mappers/rdv';
-import { rdvStatusTransitionSchema } from '@/lib/validations/rdv';
+import { rdvDbToApi } from '@/features/agenda/mappers/rdv';
+import { rdvStatusTransitionSchema } from '@/features/agenda/schemas/rdv';
 
 // ============================================================
 // PATCH /api/rdv/[id]/status — Transition de statut

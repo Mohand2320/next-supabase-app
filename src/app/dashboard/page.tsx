@@ -8,11 +8,11 @@ import {
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { createClientBrowser } from '@/lib/supabase/client';
-import RdvDetailModal from '@/components/agenda/RdvDetailModal';
-import type { RendezVous } from '@/types/rdv';
-import { STATUT_LABELS, STATUT_COLORS, formatHeure, formatDate } from '@/types/rdv';
+import RdvDetailModal from '@/features/agenda/components/RdvDetailModal';
+import type { RendezVous } from '@/features/agenda/types/rdv';
+import { STATUT_LABELS, STATUT_COLORS, formatHeure, formatDate } from '@/features/agenda/types/rdv';
 import { RowActions } from '@/components/ui/row-actions';
-import { fetchRdvs as fetchRdvsApi } from '@/services/rdv.service';
+import { fetchRdvs as fetchRdvsApi } from '@/features/agenda/services/rdv.service';
 
 // --- Types ---
 

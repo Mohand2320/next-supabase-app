@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUserProfile } from '@/services/user.service';
+import { getCurrentUserProfile } from '@/features/users/services/user.service';
 
 export default async function UtilisateursLayout({ children }: { children: React.ReactNode }) {
   const { data } = await getCurrentUserProfile();

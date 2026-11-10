@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
-import { getCurrentUserProfile } from '@/services/user.service';
+import { getCurrentUserProfile } from '@/features/users/services/user.service';
 import { createClientBrowser } from '@/lib/supabase/client';
 
 function UserProfileDisplay({ userData }: { userData: any }) {

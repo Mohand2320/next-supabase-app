@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
 import { requireRoles } from '@/lib/auth/guards';
-import { updateQueueStatusSchema } from '@/lib/validations/queue';
+import { updateQueueStatusSchema } from '@/features/queue/schemas/queue';
 
 export async function PATCH(
   req: NextRequest,

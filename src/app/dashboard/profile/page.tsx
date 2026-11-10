@@ -1,4 +1,4 @@
-import { ProfileSettings } from '@/components/profile/ProfileSettings';
+import { ProfileSettings } from '@/features/users/components/ProfileSettings';
 
 export const metadata = {
   title: 'Mon Profil | DentiPro',

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { rdvDbToApi, rdvApiToDb } from '@/lib/mappers/rdv';
-import { rdvUpdateSchema } from '@/lib/validations/rdv';
+import { rdvDbToApi, rdvApiToDb } from '@/features/agenda/mappers/rdv';
+import { rdvUpdateSchema } from '@/features/agenda/schemas/rdv';
 
 // ============================================================
 // GET /api/rdv/[id] — Détail d'un RDV
