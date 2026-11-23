@@ -60,7 +60,7 @@ export function ProfileSettings() {
   }
 
   const roleLabel = data.role === 'dentiste' ? 'Chirurgien-dentiste' : 'Assistant(e)';
-  const adminBadge = data.profile.is_admin ? <span className="ml-2 inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ring-1 ring-inset ring-purple-700/10 dark:bg-purple-900/30 dark:text-purple-400 dark:ring-purple-400/20">Administrateur</span> : null;
+  const adminBadge = data.profile.role === 'dentiste' ? <span className="ml-2 inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ring-1 ring-inset ring-purple-700/10 dark:bg-purple-900/30 dark:text-purple-400 dark:ring-purple-400/20">Administrateur</span> : null;
   const nom = data.data?.nom || '';
   const prenom = data.data?.prenom || '';
   const initiales = (prenom.charAt(0) + nom.charAt(0)).toUpperCase() || '?';

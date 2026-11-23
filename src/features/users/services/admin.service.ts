@@ -1,7 +1,7 @@
 'use server';
 
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { getCurrentUserProfile } from '@/features/users/services/user.service';
+import { requireCapability } from '@/lib/auth/guards';
 import { revalidatePath } from 'next/cache';
 
 export interface AdminUserListItem {
@@ -11,28 +11,30 @@ export interface AdminUserListItem {
   prenom: string | null;
   role: string;
   is_active: boolean;
-  is_admin: boolean;
   created_at: string;
   specialite: string | null;
   login: string | null;
 }
 
-// Vérification de sécurité (Server side)
-async function requireAdmin() {
-  const { data } = await getCurrentUserProfile();
-  if (!data || !data.profile.is_admin) {
-    throw new Error('Non autorisé. Seul un administrateur peut effectuer cette action.');
+// Vérification de sécurité (Server side) : gestion des comptes réservée au dentiste
+async function requireUserManager() {
+  const guard = await requireCapability('users.manage');
+  if (!guard.isAuthorized) {
+    throw new Error('Non autorisé. Seul le dentiste peut gérer les utilisateurs.');
   }
+  return guard.user;
 }
+
+const MIN_PASSWORD_LENGTH = 8;
 
 export async function getUsersList(): Promise<{ data: AdminUserListItem[] | null, error: string | null }> {
   try {
-    await requireAdmin();
+    await requireUserManager();
 
     // 1. Récupérer tous les profils (sans RLS via supabaseAdmin)
     const { data: profiles, error: profilesError } = await supabaseAdmin
       .from('user_profiles')
-      .select('user_id, role, is_active, is_admin, created_at, dentiste_id, assistant_id');
+      .select('user_id, role, is_active, created_at, dentiste_id, assistant_id');
 
     if (profilesError) throw profilesError;
 
@@ -70,7 +72,6 @@ export async function getUsersList(): Promise<{ data: AdminUserListItem[] | null
         prenom,
         role: p.role,
         is_active: p.is_active,
-        is_admin: p.is_admin,
         created_at: p.created_at,
         specialite,
         login
@@ -89,7 +90,10 @@ export async function getUsersList(): Promise<{ data: AdminUserListItem[] | null
 
 export async function toggleUserStatus(userId: string, currentStatus: boolean): Promise<{ success: boolean, error: string | null }> {
   try {
-    await requireAdmin();
+    const currentUser = await requireUserManager();
+    if (userId === currentUser.id) {
+      throw new Error('Vous ne pouvez pas désactiver votre propre compte.');
+    }
 
     const newStatus = !currentStatus;
     const { error } = await supabaseAdmin
@@ -107,15 +111,18 @@ export async function toggleUserStatus(userId: string, currentStatus: boolean): 
   }
 }
 
-export async function inviteUser(email: string, nom: string, prenom: string, role: 'dentiste' | 'assistant', specialiteOrLogin: string, isAdmin: boolean, password?: string): Promise<{ success: boolean, error: string | null }> {
+export async function inviteUser(email: string, nom: string, prenom: string, role: 'dentiste' | 'assistant', specialiteOrLogin: string, password: string): Promise<{ success: boolean, error: string | null }> {
   try {
-    await requireAdmin();
+    await requireUserManager();
 
-    // 1. Créer l'utilisateur avec un mot de passe (évite la limite d'emails de Supabase)
-    const defaultPassword = password || 'Cabinet2026!';
+    if (!password || password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`);
+    }
+
+    // 1. Créer l'utilisateur avec le mot de passe saisi (évite la limite d'emails de Supabase)
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
-      password: defaultPassword,
+      password,
       email_confirm: true, // Confirme directement l'email pour qu'ils puissent se connecter
       user_metadata: { nom, prenom }
     });
@@ -134,7 +141,10 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
         numero_rpps: null
       }).select('id').single();
 
-      if (dError) throw dError;
+      if (dError) {
+        await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+        throw dError;
+      }
       dentisteId = dData.id;
     } else {
       const { data: aData, error: aError } = await supabaseAdmin.from('assistants').insert({
@@ -143,7 +153,10 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
         login: specialiteOrLogin
       }).select('id').single();
 
-      if (aError) throw aError;
+      if (aError) {
+        await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+        throw aError;
+      }
       assistantId = aData.id;
     }
 
@@ -152,13 +165,14 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
       role: role,
       dentiste_id: dentisteId,
       assistant_id: assistantId,
-      is_active: true,
-      is_admin: isAdmin
+      is_active: true
     });
 
     if (profileError) {
-      // Rollback
+      // Rollback complet : compte de connexion + fiche métier
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+      if (dentisteId) await supabaseAdmin.from('dentistes').delete().eq('id', dentisteId);
+      if (assistantId) await supabaseAdmin.from('assistants').delete().eq('id', assistantId);
       throw profileError;
     }
 
@@ -177,11 +191,10 @@ export async function updateUser(
   userId: string,
   nom: string,
   prenom: string,
-  specialiteOrLogin: string,
-  isAdmin: boolean
+  specialiteOrLogin: string
 ): Promise<{ success: boolean; error: string | null }> {
   try {
-    await requireAdmin();
+    await requireUserManager();
 
     // 1. Récupérer le profil actuel
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -197,13 +210,7 @@ export async function updateUser(
       user_metadata: { nom, prenom }
     });
 
-    // 3. Mettre à jour le profil (is_admin)
-    await supabaseAdmin
-      .from('user_profiles')
-      .update({ is_admin: isAdmin })
-      .eq('user_id', userId);
-
-    // 4. Mettre à jour la table métier correspondante
+    // 3. Mettre à jour la table métier correspondante
     if (profile.role === 'dentiste' && profile.dentiste_id) {
       await supabaseAdmin
         .from('dentistes')
@@ -226,7 +233,10 @@ export async function updateUser(
 
 export async function deleteUser(userId: string): Promise<{ success: boolean; error: string | null }> {
   try {
-    await requireAdmin();
+    const currentUser = await requireUserManager();
+    if (userId === currentUser.id) {
+      throw new Error('Vous ne pouvez pas supprimer votre propre compte.');
+    }
 
     // La suppression dans auth.users entraîne la suppression en cascade dans user_profiles
     // L'enregistrement dentiste ou assistant est conservé pour l'historique (ON DELETE SET NULL)

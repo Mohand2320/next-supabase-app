@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { requireRoles } from '@/lib/auth/guards';
+import { sanitizeSearchTerm } from '@/lib/supabase/filters';
+import { requireStaff } from '@/lib/auth/guards';
 import { rdvDbToApi, rdvApiToDb } from '@/features/agenda/mappers/rdv';
 import { rdvCreateSchema, rdvCalendarQuerySchema } from '@/features/agenda/schemas/rdv';
 
@@ -10,7 +11,7 @@ import { rdvCreateSchema, rdvCalendarQuerySchema } from '@/features/agenda/schem
 export async function GET(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireRoles(['admin', 'dentiste', 'assistant']);
+    const { isAuthorized, error: authError } = await requireStaff();
     if (!isAuthorized) {
       return NextResponse.json({ error: authError }, { status: 403 });
     }
@@ -56,8 +57,9 @@ export async function GET(request: Request) {
       builder = builder.in('statut', statuts);
     }
 
-    if (query.search) {
-      const search = `%${query.search}%`;
+    const searchTerm = sanitizeSearchTerm(query.search);
+    if (searchTerm) {
+      const search = `%${searchTerm}%`;
       const { data: matchingPatients } = await supabase
         .from('patients')
         .select('id')
@@ -102,7 +104,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, user, error: authError } = await requireRoles(['admin', 'dentiste', 'assistant']);
+    const { isAuthorized, user, error: authError } = await requireStaff();
     if (!isAuthorized || !user) {
       return NextResponse.json({ error: authError }, { status: 403 });
     }

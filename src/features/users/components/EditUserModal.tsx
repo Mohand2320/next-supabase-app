@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, User, Shield, Loader2, Briefcase, Key, Mail } from 'lucide-react';
+import { X, User, Loader2, Briefcase, Key, Mail } from 'lucide-react';
 import { updateUser, AdminUserListItem } from '@/features/users/services/admin.service';
 
 interface EditUserModalProps {
@@ -16,7 +16,6 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
   const [specialiteOrLogin, setSpecialiteOrLogin] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +25,6 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
       setNom(user.nom || '');
       setPrenom(user.prenom || '');
       setSpecialiteOrLogin(user.role === 'dentiste' ? user.specialite || '' : user.login || '');
-      setIsAdmin(user.is_admin);
     }
   }, [user]);
 
@@ -45,8 +43,7 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
       user.id,
       nom,
       prenom,
-      specialiteOrLogin,
-      isAdmin
+      specialiteOrLogin
     );
     setLoading(false);
 
@@ -178,27 +175,6 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 mt-6">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <div className="flex items-center h-5">
-                  <input
-                    type="checkbox"
-                    checked={isAdmin}
-                    onChange={(e) => setIsAdmin(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 transition-all"
-                  />
-                </div>
-                <div>
-                  <span className="block text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-purple-600" />
-                    Accès Administrateur
-                  </span>
-                  <span className="block text-xs text-slate-500 mt-0.5">
-                    Donne accès au tableau de bord d'administration et à la gestion des autres utilisateurs.
-                  </span>
-                </div>
-              </label>
-            </div>
 
             <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
               <button

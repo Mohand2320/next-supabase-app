@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUserProfile } from '@/features/users/services/user.service';
+import { requireCapability } from '@/lib/auth/guards';
 
 export default async function UtilisateursLayout({ children }: { children: React.ReactNode }) {
-  const { data } = await getCurrentUserProfile();
+  const guard = await requireCapability('users.manage');
 
-  if (!data || !data.profile.is_admin) {
+  if (!guard.isAuthorized) {
     redirect('/dashboard');
   }
 

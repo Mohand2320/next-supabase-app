@@ -17,8 +17,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'dentiste' | 'assistant'>('assistant');
   const [specialiteOrLogin, setSpecialiteOrLogin] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [password, setPassword] = useState('Cabinet2026!');
+  const [password, setPassword] = useState('');
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,8 +31,13 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
       return;
     }
 
+    if (password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+
     setLoading(true);
-    const { success, error: submitError } = await inviteUser(email, nom, prenom, role, specialiteOrLogin, isAdmin, password);
+    const { success, error: submitError } = await inviteUser(email, nom, prenom, role, specialiteOrLogin, password);
     setLoading(false);
 
     if (success) {
@@ -42,8 +46,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
       setEmail('');
       setRole('assistant');
       setSpecialiteOrLogin('');
-      setIsAdmin(false);
-      setPassword('Cabinet2026!');
+      setPassword('');
       onSuccess();
     } else {
       setError(submitError || "Une erreur est survenue.");
@@ -147,7 +150,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="block w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
-                  placeholder="Mot de passe par défaut"
+                  placeholder="8 caractères minimum"
                 />
               </div>
               <p className="text-[11px] text-slate-500">L'utilisateur pourra s'authentifier immédiatement avec ce mot de passe sans validation d'e-mail.</p>
@@ -201,23 +204,6 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
               </div>
             )}
 
-            <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <input
-                type="checkbox"
-                id="isAdmin"
-                checked={isAdmin}
-                onChange={(e) => setIsAdmin(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-              />
-              <div className="flex flex-col">
-                <label htmlFor="isAdmin" className="text-sm font-semibold text-slate-900 select-none cursor-pointer">
-                  Accès administrateur
-                </label>
-                <span className="text-xs text-slate-500">
-                  Permet de gérer les utilisateurs et les paramètres du cabinet.
-                </span>
-              </div>
-            </div>
 
             <div className="pt-4 flex gap-3">
               <button

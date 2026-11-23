@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { requireRoles } from '@/lib/auth/guards';
+import { sanitizeSearchTerm } from '@/lib/supabase/filters';
+import { requireStaff } from '@/lib/auth/guards';
 import { apiToDb, dbToApi, profileApiToDb } from '@/features/patients/mappers/patient';
 import { patientListQuerySchema, patientSchema } from '@/features/patients/schemas/patient';
 
@@ -74,7 +75,7 @@ function checkRateLimit(userId: string): boolean {
 export async function GET(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, user, error: authError } = await requireRoles(['admin', 'dentiste', 'assistant']);
+    const { isAuthorized, user, error: authError } = await requireStaff();
     if (!isAuthorized) {
       return NextResponse.json({ error: authError }, { status: 403 });
     }
@@ -108,8 +109,9 @@ export async function GET(request: Request) {
     const query = validation.data;
     let builder = supabase.from('patients').select('id, nom, prenom, date_naissance, sexe, adresse, telephone, email, created_at, updated_at', { count: 'exact' });
 
-    if (query.search) {
-      const search = `%${query.search}%`;
+    const searchTerm = sanitizeSearchTerm(query.search);
+    if (searchTerm) {
+      const search = `%${searchTerm}%`;
       builder = builder.or(
         `nom.ilike.${search},prenom.ilike.${search},telephone.ilike.${search},email.ilike.${search}`
       );
@@ -184,7 +186,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireRoles(['admin', 'dentiste', 'assistant']);
+    const { isAuthorized, error: authError } = await requireStaff();
     if (!isAuthorized) {
       return NextResponse.json({ error: authError }, { status: 403 });
     }

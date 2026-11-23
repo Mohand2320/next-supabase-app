@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { requireRoles } from '@/lib/auth/guards';
+import { requireStaff } from '@/lib/auth/guards';
 
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guard = await requireRoles(['admin', 'dentiste', 'assistant']);
+  const guard = await requireStaff();
   if (!guard.isAuthorized) {
     return NextResponse.json({ error: guard.error }, { status: 401 });
   }

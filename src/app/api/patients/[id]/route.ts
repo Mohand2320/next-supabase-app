@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
+import { requireStaff } from '@/lib/auth/guards';
 import { patientSchema } from '@/features/patients/schemas/patient';
 import { apiToDb, dbToApi, profileApiToDb } from '@/features/patients/mappers/patient';
 
@@ -12,12 +13,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const supabase = await createClientServer();
 
     const { data: patientRaw, error: patientError } = await supabase
       .from('patients')
@@ -57,12 +57,11 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const supabase = await createClientServer();
 
     const body = await request.json();
     const validation = patientSchema.partial().safeParse(body); // Partial for updates
@@ -110,19 +109,32 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const supabase = await createClientServer();
 
-    const { error } = await supabase
+    const { data: deleted, error } = await supabase
       .from('patients')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .select('id');
 
-    if (error) throw error;
+    if (error) {
+      // 23503 : le patient a des séances (historique médical conservé)
+      if (error.code === '23503') {
+        return NextResponse.json(
+          { error: 'Ce patient a des séances enregistrées : suppression impossible.' },
+          { status: 409 }
+        );
+      }
+      throw error;
+    }
+
+    if (!deleted || deleted.length === 0) {
+      return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true, message: 'Patient deleted successfully' });
   } catch (error: any) {

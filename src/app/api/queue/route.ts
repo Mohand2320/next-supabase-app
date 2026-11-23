@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { requireRoles } from '@/lib/auth/guards';
+import { requireStaff } from '@/lib/auth/guards';
 import { addToQueueSchema } from '@/features/queue/schemas/queue';
 
 export async function GET(req: NextRequest) {
-  const guard = await requireRoles(['admin', 'dentiste', 'assistant']);
+  const guard = await requireStaff();
   if (!guard.isAuthorized) {
     return NextResponse.json({ error: guard.error }, { status: 401 });
   }
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const guard = await requireRoles(['admin', 'dentiste', 'assistant']);
+  const guard = await requireStaff();
   if (!guard.isAuthorized) {
     return NextResponse.json({ error: guard.error }, { status: 401 });
   }

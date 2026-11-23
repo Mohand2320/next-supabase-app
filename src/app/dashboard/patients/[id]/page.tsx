@@ -7,7 +7,7 @@ import {
   Calendar, AlertTriangle, PlusCircle, Eye, X, AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Patient, Treatment, TreatmentInsert } from '@/features/patients/types/patient';
+import type { Patient, Treatment } from '@/features/patients/types/patient';
 import PatientOdontogramDrawer from '@/features/patients/components/PatientOdontogramDrawer';
 import { RowActions } from '@/components/ui/row-actions';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
@@ -19,14 +19,9 @@ export default function PatientDetailPage() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [allTreatments, setAllTreatments] = useState<Treatment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showTreatmentForm, setShowTreatmentForm] = useState(false);
-  const [savingTreatment, setSavingTreatment] = useState(false);
   const [showOdontogram, setShowOdontogram] = useState(false);
   const [deletingTreatmentId, setDeletingTreatmentId] = useState<string | null>(null);
   const [confirmDeleteTreatment, setConfirmDeleteTreatment] = useState<Treatment | null>(null);
-  const [treatmentForm, setTreatmentForm] = useState<Omit<TreatmentInsert, 'patient_id'>>({
-    date: new Date().toISOString().split('T')[0], treatment_type: '', tooth_number: null, description: null, cost: 0,
-  });
 
   const {
     data: treatments,
@@ -86,23 +81,8 @@ export default function PatientDetailPage() {
     }
   };
 
-  const handleAddTreatment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingTreatment(true);
-    try {
-      const res = await fetch(`/api/patients/${id}/treatments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(treatmentForm) });
-      if (!res.ok) throw new Error('Erreur');
-      const newT = await res.json();
-      setAllTreatments((prev) => [newT, ...prev]);
-      setShowTreatmentForm(false);
-      setTreatmentForm({ date: new Date().toISOString().split('T')[0], treatment_type: '', tooth_number: null, description: null, cost: 0 });
-    } catch (err) { console.error(err); }
-    finally { setSavingTreatment(false); }
-  };
-
   const formatDate = (d: string | null) => d ? new Date(d).toLocaleDateString('fr-FR') : '—';
   const getGenderLabel = (g: string | null) => (g === 'M' ? 'Homme' : g === 'F' ? 'Femme' : g || '—');
-  const inputClass = "w-full px-3 sm:px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all";
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="w-8 h-8 text-blue-500 animate-spin" /></div>;
   if (!patient) return <div className="flex min-h-[50vh] items-center justify-center"><p className="text-slate-500">Patient non trouvé.</p></div>;
@@ -173,24 +153,6 @@ export default function PatientDetailPage() {
                 </button>
               </div>
           </div>
-
-          {showTreatmentForm && (
-            <motion.form onSubmit={handleAddTreatment} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="p-4 sm:p-6 border-b border-slate-100 bg-blue-50/30">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Date</label><input type="date" value={treatmentForm.date} onChange={(e) => setTreatmentForm((p) => ({ ...p, date: e.target.value }))} className={inputClass} required /></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Type de soin *</label><input value={treatmentForm.treatment_type} onChange={(e) => setTreatmentForm((p) => ({ ...p, treatment_type: e.target.value }))} className={inputClass} placeholder="Détartrage..." required /></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Dent</label><input value={treatmentForm.tooth_number || ''} onChange={(e) => setTreatmentForm((p) => ({ ...p, tooth_number: e.target.value || null }))} className={inputClass} placeholder="14, 36..." /></div>
-                <div className="sm:col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1">Description</label><input value={treatmentForm.description || ''} onChange={(e) => setTreatmentForm((p) => ({ ...p, description: e.target.value || null }))} className={inputClass} placeholder="Détails..." /></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Coût (DA) *</label><input type="number" step="0.01" min="0" value={treatmentForm.cost} onChange={(e) => setTreatmentForm((p) => ({ ...p, cost: parseFloat(e.target.value) || 0 }))} className={inputClass} required /></div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setShowTreatmentForm(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-white transition-colors">Annuler</button>
-                <button type="submit" disabled={savingTreatment} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-all disabled:opacity-50">
-                  {savingTreatment ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Enregistrer
-                </button>
-              </div>
-            </motion.form>
-          )}
 
           {treatments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 sm:py-16 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-10 h-10 mb-2" aria-hidden="true"><path d="M12 2C7.46 2 4 5.5 4 10.5c0 3.2 1.8 6.5 3.5 8.5 1 1.2 2.5 2.8 4.5 2.8s3.5-1.6 4.5-2.8c1.7-2 3.5-5.3 3.5-8.5C20 5.5 16.54 2 12 2Z"/><path d="M9 6.5c1.2.8 3.5.8 6 0" strokeLinecap="round"/></svg><p className="text-sm">Aucun traitement enregistré</p></div>

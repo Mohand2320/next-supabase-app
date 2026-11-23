@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
+import { requireStaff } from '@/lib/auth/guards';
 import { rdvDbToApi, rdvApiToDb } from '@/features/agenda/mappers/rdv';
 import { rdvUpdateSchema } from '@/features/agenda/schemas/rdv';
 
@@ -12,12 +13,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const supabase = await createClientServer();
 
     const { data, error } = await supabase
       .from('rendez_vous')
@@ -46,12 +46,12 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const user = guard.user;
+    const supabase = await createClientServer();
 
     const body = await request.json();
     const validation = rdvUpdateSchema.safeParse(body);
@@ -112,12 +112,11 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const supabase = await createClientServer();
 
     const { data: existing } = await supabase
       .from('rendez_vous')

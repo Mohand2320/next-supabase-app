@@ -6,17 +6,14 @@ import { revalidatePath } from 'next/cache';
 
 export async function getCurrentUserProfile(): Promise<{ data: CurrentUserData | null, error: string | null }> {
   try {
-    console.log('[getCurrentUserProfile] Démarrage de la récupération du profil...');
     const supabase = await createClientServer();
     
     // 1. Récupération et vérification sécurisée de l'utilisateur
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
-      console.log('[getCurrentUserProfile] Utilisateur non connecté ou session invalide.');
       return { data: null, error: 'Utilisateur non connecté' };
     }
 
-    console.log(`[getCurrentUserProfile] Utilisateur authentifié: ${user.id} (Email: ${user.email})`);
 
     // 3. Récupération du profil de base (user_profiles)
     const { data: profile, error: profileError } = await supabase
@@ -31,11 +28,9 @@ export async function getCurrentUserProfile(): Promise<{ data: CurrentUserData |
     }
 
     if (!profile) {
-      console.log(`[getCurrentUserProfile] Aucun profil dans user_profiles pour l'ID: ${user.id}`);
       return { data: null, error: 'Profil utilisateur inexistant' };
     }
 
-    console.log(`[getCurrentUserProfile] Profil de base trouvé. Rôle: ${profile.role}`);
 
     // 4. Récupération des données métier selon le rôle
     if (profile.role === 'dentiste') {
@@ -60,7 +55,6 @@ export async function getCurrentUserProfile(): Promise<{ data: CurrentUserData |
         return { data: null, error: 'Profil métier introuvable' };
       }
 
-      console.log('[getCurrentUserProfile] Succès : Données dentiste récupérées.');
       return { data: { role: 'dentiste', email: user.email || '', profile, data: dentiste }, error: null };
     }
 
@@ -86,7 +80,6 @@ export async function getCurrentUserProfile(): Promise<{ data: CurrentUserData |
         return { data: null, error: 'Profil métier introuvable' };
       }
 
-      console.log('[getCurrentUserProfile] Succès : Données assistant récupérées.');
       return { data: { role: 'assistant', email: user.email || '', profile, data: assistant }, error: null };
     }
 
@@ -152,49 +145,5 @@ export async function updateUserProfile(input: UpdateProfileInput): Promise<{ su
   } catch (error) {
     console.error('updateUserProfile error:', error);
     return { success: false, error: 'Erreur serveur inattendue' };
-  }
-}
-
-export async function initUserProfile(role: 'dentiste' | 'assistant', nom: string, prenom: string, loginOuSpe: string): Promise<{ success: boolean, error: string | null }> {
-  try {
-    const supabase = await createClientServer();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-
-    if (userError || !user) return { success: false, error: 'Non authentifié' };
-
-    // Verifier s'il a deja un profil
-    const { data: existing } = await supabase.from('user_profiles').select('*').eq('user_id', user.id).maybeSingle();
-    if (existing) return { success: false, error: 'Vous avez déjà un profil.' };
-
-    if (role === 'dentiste') {
-      const { data: dData, error: dErr } = await supabase.from('dentistes').insert({
-        nom, prenom, specialite: loginOuSpe, numero_rpps: null
-      }).select('id').single();
-      
-      if (dErr || !dData) return { success: false, error: 'Erreur création dentiste' };
-
-      const { error: pErr } = await supabase.from('user_profiles').insert({
-        user_id: user.id, role: 'dentiste', dentiste_id: dData.id
-      });
-      if (pErr) return { success: false, error: 'Erreur liaison profil dentiste' };
-
-    } else {
-      const { data: aData, error: aErr } = await supabase.from('assistants').insert({
-        nom, prenom, login: loginOuSpe
-      }).select('id').single();
-
-      if (aErr || !aData) return { success: false, error: 'Erreur création assistant' };
-
-      const { error: pErr } = await supabase.from('user_profiles').insert({
-        user_id: user.id, role: 'assistant', assistant_id: aData.id
-      });
-      if (pErr) return { success: false, error: 'Erreur liaison profil assistant' };
-    }
-
-    revalidatePath('/dashboard');
-    return { success: true, error: null };
-  } catch (err) {
-    console.error(err);
-    return { success: false, error: 'Erreur inattendue' };
   }
 }

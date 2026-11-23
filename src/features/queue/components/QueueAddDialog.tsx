@@ -5,6 +5,7 @@ import { X, Calendar, Users, Plus, Loader2 } from 'lucide-react';
 import { queueService } from '@/features/queue/services/queue.service';
 import type { AddToQueueDTO } from '@/features/queue/types/queue';
 import { createClientBrowser } from '@/lib/supabase/client';
+import { sanitizeSearchTerm } from '@/lib/supabase/filters';
 
 interface QueueAddDialogProps {
   isOpen: boolean;
@@ -69,7 +70,7 @@ export default function QueueAddDialog({ isOpen, onClose, onSuccess }: QueueAddD
           const { data, error } = await supabase
             .from('patients')
             .select('id, nom, prenom, telephone')
-            .or(`nom.ilike.%${search}%,prenom.ilike.%${search}%`)
+            .or(`nom.ilike.%${sanitizeSearchTerm(search)}%,prenom.ilike.%${sanitizeSearchTerm(search)}%`)
             .limit(10);
           
           if (error) throw error;

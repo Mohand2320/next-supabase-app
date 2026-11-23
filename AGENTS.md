@@ -46,20 +46,23 @@ docs/             architecture, setup, business rules, specs, QA reports
 | `src/lib/supabase/server.ts` | Server — Server Components, Route Handlers, Server Actions (cookies) |
 | `src/lib/supabase/admin.ts` | **Admin only** — service role key, bypasses RLS. Never import in client code. |
 
-## Auth
+## Auth & access control (single clinic: 1 dentist + assistants)
+- Roles: `dentiste` (full access) and `assistant` (everything **except** user management and the finance dashboard). There is no `admin` role; the `user_profiles.is_admin` column is no longer used.
+- Rules live in `src/lib/auth/permissions.ts` (`can(role, 'users.manage' | 'finance.read')`) and are mirrored in the DB by RLS (`supabase/migrations/*_controle_acces_cabinet.sql`: `is_active_staff()`, `is_dentiste()`).
 - `src/proxy.ts` protects `/dashboard/*` and `/update-password`, redirects `/` and `/login` to `/dashboard` when logged in, and signs out users whose `user_profiles.is_active` is false.
-- The proxy `matcher` **excludes** `/api`: every API route must call `requireRoles([...])` from `src/lib/auth/guards.ts`.
+- The proxy `matcher` **excludes** `/api`: every API route must call `requireStaff()` or `requireCapability(...)` from `src/lib/auth/guards.ts`. Restricted pages use the same guard in their `layout.tsx` (`finances/`, `utilisateurs/`).
+- User-management Server Actions (`features/users/services/admin.service.ts`) check `users.manage` and use the service-role client.
 
 ## API routes (`src/app/api/`)
 | Route | Methods |
 |---|---|
 | `patients` · `patients/[id]` | GET POST · GET PUT DELETE |
-| `patients/[id]/treatments` · `…/[treatmentId]` | GET POST · DELETE |
+| `patients/[id]/treatments` · `…/[treatmentId]` | GET · DELETE (new treatments go through `nouvelle-seance`) |
 | `rdv` · `rdv/[id]` | GET POST · GET PUT DELETE |
 | `rdv/[id]/status` | PATCH — state machine `PLANIFIE → CONFIRME → TERMINE / ANNULE` (see `features/agenda/types/rdv.ts`) |
 | `rdv/[id]/convert-patient` · `queue/[id]/convert-patient` | POST |
 | `queue` · `queue/[id]` · `queue/[id]/status` · `queue/reorder` | GET POST · DELETE · PATCH · PATCH |
-| `dentistes` · `finance/dashboard` | GET · GET |
+| `dentistes` · `finance/dashboard` | GET · GET (dentist only) |
 
 ## Data conventions
 - DB columns are French snake_case (`nom`, `prenom`); API types are English camelCase. **Do not rename columns** — mappers in `features/*/mappers/` translate.

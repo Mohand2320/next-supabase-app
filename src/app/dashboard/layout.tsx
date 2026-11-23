@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { getCurrentUserProfile } from '@/features/users/services/user.service';
 import { createClientBrowser } from '@/lib/supabase/client';
+import { can, type Capability } from '@/lib/auth/permissions';
 
 function UserProfileDisplay({ userData }: { userData: any }) {
   const [name, setName] = useState('Chargement...');
@@ -38,19 +39,19 @@ function UserProfileDisplay({ userData }: { userData: any }) {
   );
 }
 
-const NAV_ITEMS: { href: string; icon: any; label: string; adminOnly?: boolean }[] = [
+const NAV_ITEMS: { href: string; icon: any; label: string; capability?: Capability }[] = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Tableau de bord' },
   { href: '/dashboard/file-attente', icon: ListOrdered, label: 'File d\'attente' },
   { href: '/dashboard/patients', icon: Users, label: 'Patients' },
   { href: '/dashboard/agenda', icon: Calendar, label: 'Agenda' },
   { href: '/dashboard/rendez-vous', icon: CalendarCheck, label: 'Rendez-vous' },
-  { href: '/dashboard/finances', icon: Wallet, label: 'Finances' },
-  { href: '/dashboard/utilisateurs', icon: Shield, label: 'Utilisateurs', adminOnly: true },
+  { href: '/dashboard/finances', icon: Wallet, label: 'Finances', capability: 'finance.read' },
+  { href: '/dashboard/utilisateurs', icon: Shield, label: 'Utilisateurs', capability: 'users.manage' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [role, setRole] = useState<string | null>(null);
   const [userData, setUserData] = useState<any>(null);
   const pathname = usePathname();
 
@@ -58,7 +59,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     async function loadUser() {
       const { data } = await getCurrentUserProfile();
       if (data) {
-        setIsAdmin(data.profile.is_admin || false);
+        setRole(data.profile.role);
         setUserData(data);
       } else {
         const supabase = createClientBrowser();
@@ -96,7 +97,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Nav */}
       <nav className="flex-1 px-4 space-y-1">
-        {NAV_ITEMS.filter(item => !item.adminOnly || isAdmin).map((item) => {
+        {NAV_ITEMS.filter(item => !item.capability || can(role, item.capability)).map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
