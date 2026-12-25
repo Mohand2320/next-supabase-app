@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X, User, Phone, Clock, Calendar as CalIcon, FileText,
@@ -29,6 +30,7 @@ export default function RdvDrawer({
   onTerminer,
   onDelete,
 }: RdvDrawerProps) {
+  const confirm = useConfirm();
   if (!rdv) return null;
 
   const displayName = getDisplayName(rdv);
@@ -193,11 +195,15 @@ export default function RdvDrawer({
 
                 {(rdv.statut === 'PLANIFIE' || rdv.statut === 'ANNULE') && (
                   <button
-                    onClick={() => {
-                      if (window.confirm("Êtes-vous sûr de vouloir supprimer définitivement ce RDV ?")) {
-                        onDelete(rdv.id);
-                      }
-                    }}
+                    onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Supprimer ce rendez-vous ?',
+                    message: "Le rendez-vous sera définitivement supprimé de l'agenda.",
+                    confirmLabel: 'Supprimer',
+                    danger: true,
+                  });
+                  if (ok) onDelete(rdv.id);
+                }}
                     className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 bg-slate-100 text-slate-600 rounded-lg text-sm font-semibold hover:bg-slate-200 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />

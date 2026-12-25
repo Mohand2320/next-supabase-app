@@ -12,6 +12,8 @@ import PatientOdontogramDrawer from '@/features/patients/components/PatientOdont
 import { RowActions } from '@/components/ui/row-actions';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
 import { deleteTreatment } from '@/features/patients/services/patient.service';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
 
 export default function PatientDetailPage() {
   const router = useRouter();
@@ -22,6 +24,8 @@ export default function PatientDetailPage() {
   const [showOdontogram, setShowOdontogram] = useState(false);
   const [deletingTreatmentId, setDeletingTreatmentId] = useState<string | null>(null);
   const [confirmDeleteTreatment, setConfirmDeleteTreatment] = useState<Treatment | null>(null);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const {
     data: treatments,
@@ -58,9 +62,25 @@ export default function PatientDetailPage() {
   }, [id]);
 
   const handleDelete = async () => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer ce patient et tout son historique ?')) return;
-    await fetch(`/api/patients/${id}`, { method: 'DELETE' });
-    router.push('/dashboard/patients');
+    const ok = await confirm({
+      title: 'Supprimer ce patient ?',
+      message: 'Sa fiche sera définitivement supprimée. Un patient qui a déjà des séances ne peut pas être supprimé.',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const res = await fetch(`/api/patients/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast.error(body?.error || 'La suppression a échoué.');
+        return;
+      }
+      toast.success('Patient supprimé.');
+      router.push('/dashboard/patients');
+    } catch {
+      toast.error('Impossible de joindre le serveur. Vérifiez votre connexion.');
+    }
   };
 
   const handleDeleteTreatment = async (treatment: Treatment) => {

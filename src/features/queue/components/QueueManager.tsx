@@ -20,6 +20,8 @@ import PatientConversionModal from '@/features/agenda/components/PatientConversi
 import type { ConvertibleItem } from '@/features/agenda/components/PatientConversionModal';
 import QueueList from '@/features/queue/components/QueueList';
 import QueueAddDialog from '@/features/queue/components/QueueAddDialog';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
 
 function stripSortablePrefix(raw: string): string {
   return raw.replace(/^(mobile-|desktop-)/, '');
@@ -37,6 +39,8 @@ export default function QueueManager() {
   } | null>(null);
 
   const router = useRouter();
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -65,7 +69,7 @@ export default function QueueManager() {
       await queueService.updateStatus(id, { statut: newStatus });
       setItems((prev) => prev.map(item => item.id === id ? { ...item, statut: newStatus } : item));
     } catch (err: any) {
-      alert(err.message || 'Erreur lors de la mise à jour');
+      toast.error(err.message || 'Erreur lors de la mise à jour');
     }
   };
 
@@ -78,7 +82,7 @@ export default function QueueManager() {
       // pour que #item.position reflète la nouvelle valeur en base
       setItems(ordered.map((item, i) => ({ ...item, position: i + 1 })));
     } catch {
-      alert('Erreur lors du réordonnancement');
+      toast.error("L'ordre n'a pas pu être enregistré. La file a été rechargée.");
       loadQueue();
     }
   };
@@ -102,12 +106,18 @@ export default function QueueManager() {
   };
 
   const handleRemove = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir retirer ce patient de la file d\'attente ?')) return;
+    const ok = await confirm({
+      title: 'Retirer ce patient de la file ?',
+      confirmLabel: 'Retirer',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await queueService.removeFromQueue(id);
+      toast.success('Patient retiré de la file.');
       loadQueue();
     } catch (err: any) {
-      alert(err.message || 'Erreur lors de la suppression');
+      toast.error(err.message || 'Erreur lors de la suppression');
     }
   };
 

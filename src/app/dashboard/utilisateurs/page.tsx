@@ -8,6 +8,8 @@ import { RowActions } from '@/components/ui/row-actions';
 import CreateUserModal from '@/features/users/components/CreateUserModal';
 import EditUserModal from '@/features/users/components/EditUserModal';
 import { createClientBrowser } from '@/lib/supabase/client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
 
 export default function UtilisateursPage() {
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
@@ -19,6 +21,8 @@ export default function UtilisateursPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<AdminUserListItem | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -43,26 +47,42 @@ export default function UtilisateursPage() {
 
   const handleToggleStatus = async (userId: string, currentStatus: boolean) => {
     if (userId === currentUserId) return; // Un admin ne peut se desactiver
-    if (!confirm(`Voulez-vous vraiment ${currentStatus ? 'désactiver' : 'activer'} cet utilisateur ?`)) return;
+    const ok = await confirm({
+      title: currentStatus ? 'Désactiver cet utilisateur ?' : 'Réactiver cet utilisateur ?',
+      message: currentStatus
+        ? 'Il ne pourra plus se connecter tant que son compte ne sera pas réactivé.'
+        : 'Il pourra de nouveau se connecter.',
+      confirmLabel: currentStatus ? 'Désactiver' : 'Réactiver',
+      danger: currentStatus,
+    });
+    if (!ok) return;
 
     const { success, error: toggleError } = await toggleUserStatus(userId, currentStatus);
     if (success) {
       // Mettre à jour l'état local
       setUsers(users.map(u => u.id === userId ? { ...u, is_active: !currentStatus } : u));
+      toast.success(currentStatus ? 'Utilisateur désactivé.' : 'Utilisateur réactivé.');
     } else {
-      alert(toggleError);
+      toast.error(toggleError || 'Opération impossible.');
     }
   };
 
   const handleDelete = async (userId: string) => {
     if (userId === currentUserId) return;
-    if (!confirm(`ATTENTION : Voulez-vous vraiment supprimer définitivement cet utilisateur ?\nCette action est irréversible, bien que son historique médical (rendez-vous, actes) sera conservé.`)) return;
+    const ok = await confirm({
+      title: 'Supprimer définitivement cet utilisateur ?',
+      message: 'Son compte sera supprimé et il ne pourra plus se connecter. Cette action est irréversible. L\'historique médical (rendez-vous, actes) est conservé.',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    });
+    if (!ok) return;
 
     const { success, error: delError } = await deleteUser(userId);
     if (success) {
       setUsers(users.filter(u => u.id !== userId));
+      toast.success('Utilisateur supprimé.');
     } else {
-      alert(delError);
+      toast.error(delError || 'Suppression impossible.');
     }
   };
 
