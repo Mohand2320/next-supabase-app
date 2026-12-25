@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useToast } from '@/components/ui/toast';
 import { Wallet, TrendingUp, Activity, FileSpreadsheet, AlertCircle, Loader2 } from 'lucide-react';
-import { formatMontant } from '@/components/seance-form/types';
+import { formatMontant } from '@/features/seances/types/seance';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
@@ -18,6 +19,7 @@ export default function FinancesPage() {
   const [data, setData] = useState<FinanceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     async function fetchFinances() {
@@ -109,10 +111,11 @@ export default function FinancesPage() {
       const buffer = await workbook.xlsx.writeBuffer();
       const fileName = `finance-${new Date().toISOString().split('T')[0]}.xlsx`;
       saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName);
+      toast.success('Export Excel téléchargé.');
       
     } catch (err) {
       console.error('Erreur lors de la génération Excel', err);
-      alert('Erreur lors de la génération du fichier export.');
+      toast.error('Erreur lors de la génération du fichier export.');
     }
   };
 

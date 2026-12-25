@@ -1,5 +1,5 @@
 import React from 'react';
-import QueueManager from '@/components/queue/QueueManager';
+import QueueManager from '@/features/queue/components/QueueManager';
 
 export const metadata = {
   title: 'File d\'attente - Mon Cabinet',

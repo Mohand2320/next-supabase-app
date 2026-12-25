@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { requireRoles } from '@/lib/auth/guards';
+import { requireCapability } from '@/lib/auth/guards';
 
 export async function GET(request: Request) {
   try {
     // Only admins and dentistes can see finances
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireRoles(['admin', 'dentiste']);
+    const { isAuthorized, error: authError } = await requireCapability('finance.read');
     if (!isAuthorized) {
       return NextResponse.json({ error: authError || 'Accès refusé' }, { status: 403 });
     }

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { rdvConvertPatientSchema } from '@/lib/validations/rdv';
-import { rdvDbToApi } from '@/lib/mappers/rdv';
+import { requireStaff } from '@/lib/auth/guards';
+import { rdvConvertPatientSchema } from '@/features/agenda/schemas/rdv';
+import { rdvDbToApi } from '@/features/agenda/mappers/rdv';
 
 // ============================================================
 // POST /api/rdv/[id]/convert-patient
@@ -13,12 +14,12 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const user = guard.user;
+    const supabase = await createClientServer();
 
     // Récupérer le RDV
     const { data: rdv, error: fetchError } = await supabase
@@ -111,32 +112,18 @@ export async function POST(
 
     // Si le RDV est TERMINE et a maintenant un patient, créer la séance
     if (rdv.statut === 'TERMINE') {
-      const { data: seanceId } = await supabase
+      const { error: seanceError } = await supabase
         .rpc('convertir_rdv_en_seance_post_conversion', {
           p_rdv_id: id,
           p_patient_id: finalPatientId,
-        })
-        .single();
+        });
 
-      // Fallback : créer manuellement si la function n'existe pas
-      if (!seanceId) {
-        const { data: seance } = await supabase
-          .from('seances')
-          .insert([{
-            patient_id: finalPatientId,
-            dentiste_id: rdv.dentiste_id,
-            date_heure: rdv.date_heure,
-            type_denture: 'ADULTE',
-          }])
-          .select('id')
-          .single();
-
-        if (seance) {
-          await supabase
-            .from('rendez_vous')
-            .update({ seance_id: seance.id })
-            .eq('id', id);
-        }
+      if (seanceError) {
+        console.error('[API_ERROR] convertir_rdv_en_seance_post_conversion:', seanceError);
+        return NextResponse.json(
+          { error: 'Patient rattaché, mais la séance n\'a pas pu être créée', details: seanceError.message },
+          { status: 500 }
+        );
       }
     }
 

@@ -1,35 +1,19 @@
 import Link from 'next/link';
+import { buttonClasses } from '@/components/ui/button';
 
 export default function NotFound() {
-  // This will log in Vercel's server logs when the 404 page is rendered
-  if (typeof window === 'undefined') {
-    console.error(`[404_NOT_FOUND] A user hit the 404 page on the server.`);
-  }
-
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
-      <div className="text-center space-y-6 max-w-md bg-white p-12 rounded-2xl shadow-xl">
-        <h1 className="text-9xl font-black text-blue-600">404</h1>
-        <h2 className="text-3xl font-bold text-gray-900 tracking-tight">Oups ! Page égarée.</h2>
-        <p className="text-gray-500 text-lg">
-          La page que vous recherchez n&apos;existe pas ou a été déplacée.
-        </p>
-        <div className="pt-6">
-          <Link
-            href="/"
-            className="inline-flex items-center px-8 py-4 bg-blue-600 text-white rounded-full font-bold hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-200"
-          >
-            Retour à l&apos;accueil
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-4">
+      <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+        <p className="text-6xl font-black text-blue-600">404</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Page introuvable</h1>
+        <p className="text-slate-500">La page que vous cherchez n&apos;existe pas ou a été déplacée.</p>
+        <div className="pt-4">
+          <Link href="/dashboard" className={buttonClasses('primary')}>
+            Retour au tableau de bord
           </Link>
         </div>
       </div>
-      
-      {/* Client-side script to log the current URL in the browser console for the user */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `console.warn("[404_CLIENT_LOG] Path not found: " + window.location.pathname);`,
-        }}
-      />
     </div>
   );
 }

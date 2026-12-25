@@ -4,13 +4,15 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
-import { PatientSearch } from '@/components/patients/PatientSearch';
-import { PatientFilters } from '@/components/patients/PatientFilters';
-import { PatientTable } from '@/components/patients/PatientTable';
-import { PatientPagination } from '@/components/patients/PatientPagination';
-import { fetchPatients, deletePatient as removePatient } from '@/services/patient.service';
-import { usePatientFilters } from '@/hooks/usePatientFilters';
-import type { Patient, PatientListMeta } from '@/types/patient';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
+import { PatientSearch } from '@/features/patients/components/PatientSearch';
+import { PatientFilters } from '@/features/patients/components/PatientFilters';
+import { PatientTable } from '@/features/patients/components/PatientTable';
+import { PatientPagination } from '@/features/patients/components/PatientPagination';
+import { fetchPatients, deletePatient as removePatient } from '@/features/patients/services/patient.service';
+import { usePatientFilters } from '@/features/patients/hooks/usePatientFilters';
+import type { Patient, PatientListMeta } from '@/features/patients/types/patient';
 
 const EMPTY_META: PatientListMeta = {
   total: 0,
@@ -40,6 +42,8 @@ function PatientsContent() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const confirm = useConfirm();
+  const toast = useToast();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,7 +76,13 @@ function PatientsContent() {
   }, [filters]);
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer ce patient ?')) return;
+    const ok = await confirm({
+      title: 'Supprimer ce patient ?',
+      message: 'Sa fiche sera définitivement supprimée. Un patient qui a déjà des séances ne peut pas être supprimé.',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    });
+    if (!ok) return;
 
     setDeletingId(id);
     try {
@@ -80,9 +90,10 @@ function PatientsContent() {
       const response = await fetchPatients(filters);
       setPatients(response.data);
       setMeta(response.meta);
+      toast.success('Patient supprimé.');
     } catch (deleteError) {
       const message = deleteError instanceof Error ? deleteError.message : 'Erreur lors de la suppression';
-      setError(message);
+      toast.error(message);
     } finally {
       setDeletingId(null);
     }

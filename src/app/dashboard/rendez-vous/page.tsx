@@ -3,12 +3,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { CalendarCheck, PlusCircle, Search, X, Loader2, ChevronLeft, ChevronRight, ArrowUpDown, Eye } from 'lucide-react';
 import { motion } from 'motion/react';
-import RdvCreateModal from '@/components/agenda/RdvCreateModal';
-import RdvDrawer from '@/components/agenda/RdvDrawer';
-import RdvCancelModal from '@/components/agenda/RdvCancelModal';
-import { createRdv, fetchRdv, fetchRdvs as fetchRdvsApi, updateRdvStatus, deleteRdv } from '@/services/rdv.service';
-import type { RendezVous, RdvCreatePayload, OrigineAnnulation } from '@/types/rdv';
-import { STATUT_LABELS, STATUT_COLORS, formatHeure, formatDate, getDisplayName } from '@/types/rdv';
+import RdvCreateModal from '@/features/agenda/components/RdvCreateModal';
+import RdvDrawer from '@/features/agenda/components/RdvDrawer';
+import RdvCancelModal from '@/features/agenda/components/RdvCancelModal';
+import { createRdv, fetchRdv, fetchRdvs as fetchRdvsApi, updateRdvStatus, deleteRdv } from '@/features/agenda/services/rdv.service';
+import type { RendezVous, RdvCreatePayload, OrigineAnnulation } from '@/features/agenda/types/rdv';
+import { STATUT_LABELS, STATUT_COLORS, formatHeure, formatDate, getDisplayName } from '@/features/agenda/types/rdv';
 import { RowActions } from '@/components/ui/row-actions';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
 

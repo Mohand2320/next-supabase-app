@@ -1,51 +1,24 @@
-// Définition des rôles du système
-export type Role = 'admin' | 'dentiste' | 'assistant';
+// Contrôle d'accès — cabinet unique (1 dentiste + assistantes).
+// Source de vérité côté application ; la base applique la même règle via RLS
+// (supabase/migrations/*_controle_acces_cabinet.sql).
+//
+//   dentiste  : accès à tout
+//   assistant : accès à tout SAUF gestion des utilisateurs et finances
 
-// Mapping hiérarchique optionnel (si nécessaire plus tard)
-export const ROLE_HIERARCHY: Record<Role, number> = {
-  admin: 3,
-  dentiste: 2,
-  assistant: 1
+export type Role = 'dentiste' | 'assistant';
+
+export type Capability = 'users.manage' | 'finance.read';
+
+const CAPABILITIES: Record<Role, readonly Capability[]> = {
+  dentiste: ['users.manage', 'finance.read'],
+  assistant: [],
 };
 
-// Liste des ressources de l'application
-export type Resource = 
-  | 'patients'
-  | 'rdv'
-  | 'seances'
-  | 'utilisateurs'
-  | 'parametres';
-
-// Actions possibles sur les ressources
-export type Action = 'create' | 'read' | 'update' | 'delete' | 'manage';
-
-// Vérification de permission basique basée sur le rôle
-export function hasRole(userRole: string | null | undefined, allowedRoles: Role[]): boolean {
-  if (!userRole) return false;
-  return allowedRoles.includes(userRole as Role);
+export function isRole(value: unknown): value is Role {
+  return value === 'dentiste' || value === 'assistant';
 }
 
-// Les permissions spécifiques par ressource et par rôle (RBAC)
-export const PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
-  admin: {
-    patients: ['create', 'read', 'update', 'delete', 'manage'],
-    rdv: ['create', 'read', 'update', 'delete', 'manage'],
-    seances: ['create', 'read', 'update', 'delete', 'manage'],
-    utilisateurs: ['create', 'read', 'update', 'delete', 'manage'],
-    parametres: ['create', 'read', 'update', 'delete', 'manage'],
-  },
-  dentiste: {
-    patients: ['create', 'read', 'update', 'delete'],
-    rdv: ['create', 'read', 'update', 'delete'],
-    seances: ['create', 'read', 'update', 'delete'],
-    utilisateurs: ['read'],
-    parametres: ['read', 'update'],
-  },
-  assistant: {
-    patients: ['create', 'read', 'update'],
-    rdv: ['create', 'read', 'update'],
-    seances: ['read'],
-    utilisateurs: [],
-    parametres: ['read'],
-  }
-};
+export function can(role: string | null | undefined, capability: Capability): boolean {
+  if (!isRole(role)) return false;
+  return CAPABILITIES[role].includes(capability);
+}

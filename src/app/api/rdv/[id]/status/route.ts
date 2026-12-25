@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClientServer } from '@/lib/supabase/server';
-import { rdvDbToApi } from '@/lib/mappers/rdv';
-import { rdvStatusTransitionSchema } from '@/lib/validations/rdv';
+import { sanitizeSearchTerm } from '@/lib/supabase/filters';
+import { requireStaff } from '@/lib/auth/guards';
+import { rdvDbToApi } from '@/features/agenda/mappers/rdv';
+import { rdvStatusTransitionSchema } from '@/features/agenda/schemas/rdv';
 
 // ============================================================
 // PATCH /api/rdv/[id]/status — Transition de statut
@@ -14,12 +16,12 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClientServer();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const guard = await requireStaff();
+    if (!guard.isAuthorized) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
+    const user = guard.user;
+    const supabase = await createClientServer();
 
     // Récupérer le RDV actuel
     const { data: existing, error: fetchError } = await supabase
@@ -200,9 +202,12 @@ async function searchPatientCandidates(
 
   // Recherche par nom OU téléphone
   const orConditions: string[] = [];
-  if (nom) orConditions.push(`nom.ilike.%${nom}%`);
-  if (prenom) orConditions.push(`prenom.ilike.%${prenom}%`);
-  if (telephone) orConditions.push(`telephone.ilike.%${telephone}%`);
+  const nomTerm = sanitizeSearchTerm(nom);
+  const prenomTerm = sanitizeSearchTerm(prenom);
+  const telTerm = sanitizeSearchTerm(telephone);
+  if (nomTerm) orConditions.push(`nom.ilike.%${nomTerm}%`);
+  if (prenomTerm) orConditions.push(`prenom.ilike.%${prenomTerm}%`);
+  if (telTerm) orConditions.push(`telephone.ilike.%${telTerm}%`);
 
   if (orConditions.length > 0) {
     builder = builder.or(orConditions.join(','));
