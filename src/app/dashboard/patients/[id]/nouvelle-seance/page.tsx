@@ -4,9 +4,11 @@ import NouvelleSeanceForm from '@/features/seances/components/NouvelleSeanceForm
 import { getCatalogueActes } from '@/features/seances/services/seance.service';
 import { ArrowLeft, User, Calendar, Activity, Clock } from 'lucide-react';
 import Link from 'next/link';
+import { CABINET_TIMEZONE } from '@/lib/timezone';
+import { calculerAge, determinerDentureInitiale } from '@/features/seances/types/seance';
 
 export const metadata = {
-  title: 'Nouvelle Séance | DentiPro',
+  title: 'Nouvelle séance',
 };
 
 export default async function NouvelleSeancePage(props: { params: Promise<{ id: string }> }) {
@@ -15,10 +17,12 @@ export default async function NouvelleSeancePage(props: { params: Promise<{ id: 
   const supabase = await createClientServer();
 
   // ── Étape 1 : Lancer TOUTES les requêtes indépendantes en parallèle ──
-  const [authResult, patientResult, firstDentistResult] = await Promise.all([
+  const [authResult, patientResult, cabinetDentistResult] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from('patients').select('id, nom, prenom, date_naissance').eq('id', patientId).single(),
-    supabase.from('dentistes').select('id').limit(1).single(),
+    // Dentiste actif du cabinet (migration 15), et non la plus ancienne fiche :
+    // celle-ci peut appartenir à un dentiste dont le compte a été supprimé
+    supabase.rpc('cabinet_dentiste_id'),
   ]);
 
   const { data: { user } } = authResult;
@@ -42,10 +46,11 @@ export default async function NouvelleSeancePage(props: { params: Promise<{ id: 
     redirect('/login');
   }
 
-  // Déterminer le dentiste_id : soit depuis le profil, soit le premier dentiste du cabinet
+  // Déterminer le dentiste_id : soit depuis le profil, soit le dentiste actif du cabinet
   let dentisteId = profile.dentiste_id;
-  if (!dentisteId && firstDentistResult.data) {
-    dentisteId = firstDentistResult.data.id;
+  if (!dentisteId) {
+    if (cabinetDentistResult.error) console.error('[nouvelle-seance] cabinet_dentiste_id:', cabinetDentistResult.error);
+    dentisteId = cabinetDentistResult.data;
   }
 
   if (!dentisteId) {
@@ -65,27 +70,17 @@ export default async function NouvelleSeancePage(props: { params: Promise<{ id: 
     : null;
 
   const now = new Date();
-  const dateActuelle = now.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const heureActuelle = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const dateActuelle = now.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: CABINET_TIMEZONE });
+  const heureActuelle = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: CABINET_TIMEZONE });
 
   // Calcul denture / âge
-  const SEUIL_AGE_ENFANT = 13;
-  function calculerAge(dateNaissance: string | null): number | null {
-    if (!dateNaissance) return null;
-    const naissance = new Date(dateNaissance);
-    const aujourdHui = new Date();
-    let age = aujourdHui.getFullYear() - naissance.getFullYear();
-    const m = aujourdHui.getMonth() - naissance.getMonth();
-    if (m < 0 || (m === 0 && aujourdHui.getDate() < naissance.getDate())) age--;
-    return age;
-  }
   const patientAge = calculerAge(patient.date_naissance);
-  const dentureLabel = patientAge !== null && patientAge < SEUIL_AGE_ENFANT ? 'Enfant' : 'Adulte';
+  const dentureLabel = determinerDentureInitiale(patient.date_naissance) === 'ENFANT' ? 'Enfant' : 'Adulte';
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 pb-24">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 pl-12 lg:pl-0">
         <Link 
           href={`/dashboard/patients/${patientId}`}
           className="p-2 bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors"

@@ -64,12 +64,12 @@ export default function RdvBlock({ rdv, onClick, style, compact = false, view }:
       ) : (
         // Full mode (week view)
         <div className="h-full flex flex-col">
-          <div className="flex items-center justify-between gap-1 mb-0.5 shrink-0">
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1 truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 shrink-0 overflow-hidden">
+            <span className="text-xs font-bold text-slate-800 flex items-center gap-1 shrink-0">
               <Clock className="w-3 h-3 text-slate-400 shrink-0" />
               {heureDebut}
             </span>
-            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${colors.bg} ${colors.text}`}>
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full min-w-0 truncate ${colors.bg} ${colors.text}`}>
               {STATUT_LABELS[rdv.statut]}
             </span>
           </div>

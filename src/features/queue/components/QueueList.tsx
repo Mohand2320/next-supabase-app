@@ -175,7 +175,7 @@ function SortableDesktopRow({ item, index, items, onStatusChange, onMoveUp, onMo
           onChange={(e) => onStatusChange(item.id, e.target.value as StatutQueue)}
           className={`text-xs font-semibold rounded-full px-3 py-1 border-0 cursor-pointer focus:ring-2 focus:ring-blue-600 ${bg} ${text}`}
         >
-          {Object.entries(statusLabels).map(([val, label]) => (
+          {Object.entries(statusLabels).filter(([val]) => val !== 'ANNULE').map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>
@@ -351,7 +351,7 @@ function SortableMobileCard({ item, index, items, onStatusChange, onMoveUp, onMo
           onChange={(e) => onStatusChange(item.id, e.target.value as StatutQueue)}
           className={`w-full text-sm font-semibold rounded-lg px-3 py-2 border-0 ring-1 ring-inset ring-slate-200 cursor-pointer focus:ring-2 focus:ring-inset focus:ring-blue-600 ${bg} ${text}`}
         >
-          {Object.entries(statusLabels).map(([val, label]) => (
+          {Object.entries(statusLabels).filter(([val]) => val !== 'ANNULE').map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>

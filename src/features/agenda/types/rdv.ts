@@ -150,8 +150,8 @@ export interface RdvConvertPatientPayload {
     nom: string;
     prenom: string;
     telephone?: string;
-    date_naissance?: string;
-    sexe?: 'M' | 'F';
+    date_naissance: string;
+    sexe: 'M' | 'F';
   };
 }
 

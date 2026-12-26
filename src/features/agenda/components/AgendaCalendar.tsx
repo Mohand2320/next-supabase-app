@@ -18,6 +18,20 @@ interface AgendaCalendarProps {
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 7); // 7h → 20h
 const SLOT_HEIGHT = 60; // px per hour
 
+/** Créneau d'une heure : cliquer ouvre la création d'un RDV à cette heure. */
+function HourSlot({ date, hour, onSlotClick }: { date: Date; hour: number; onSlotClick: (date: Date) => void }) {
+  const slot = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour);
+  return (
+    <button
+      type="button"
+      onClick={() => onSlotClick(slot)}
+      aria-label={`Nouveau rendez-vous le ${slot.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${hour} h`}
+      className="block w-full border-b border-slate-100 transition-colors hover:bg-blue-50/60 focus-visible:bg-blue-50 focus-visible:outline-none"
+      style={{ height: SLOT_HEIGHT }}
+    />
+  );
+}
+
 // ============================================================
 // Vue JOUR
 // ============================================================
@@ -55,25 +69,21 @@ function DayView({
       {/* Day column */}
       <div className="flex-1 relative">
         {/* Hour lines */}
-        {HOURS.map(h => (
-          <div
-            key={h}
-            className="border-b border-slate-100"
-            style={{ height: SLOT_HEIGHT }}
-          />
-        ))}
+        {HOURS.map(h => <HourSlot key={h} date={date} hour={h} onSlotClick={onSlotClick} />)}
 
         {/* Current time indicator */}
         <CurrentTimeIndicator date={date} />
 
         {/* RDV blocks */}
-        {dayRdvs.map(rdv => {
+        {layoutRdvs(dayRdvs).map(({ rdv, lane, lanes }) => {
           const pos = getRdvPosition(rdv);
           return (
             <div
               key={rdv.id}
-              className="absolute left-1 right-2"
+              className="absolute px-1"
               style={{
+                left: `${(lane / lanes) * 100}%`,
+                width: `${100 / lanes}%`,
                 top: pos.top,
                 height: Math.max(pos.height, 28),
               }}
@@ -152,23 +162,19 @@ function WeekView({
               key={i}
               className={`flex-1 relative border-l border-slate-100 ${isToday ? 'bg-blue-50/20' : ''}`}
             >
-              {HOURS.map(h => (
-                <div
-                  key={h}
-                  className="border-b border-slate-50"
-                  style={{ height: SLOT_HEIGHT }}
-                />
-              ))}
+              {HOURS.map(h => <HourSlot key={h} date={d} hour={h} onSlotClick={onSlotClick} />)}
 
               {isToday && <CurrentTimeIndicator date={d} />}
 
-              {dayRdvs.map(rdv => {
+              {layoutRdvs(dayRdvs).map(({ rdv, lane, lanes }) => {
                 const pos = getRdvPosition(rdv);
                 return (
                   <div
                     key={rdv.id}
-                    className="absolute left-0.5 right-0.5"
+                    className="absolute px-0.5"
                     style={{
+                      left: `${(lane / lanes) * 100}%`,
+                      width: `${100 / lanes}%`,
                       top: pos.top,
                       height: Math.max(pos.height, 24),
                     }}
@@ -352,6 +358,34 @@ function getRdvPosition(rdv: RendezVous): { top: number; height: number } {
   const top = ((minutes - startMinutes) / 60) * SLOT_HEIGHT;
   const height = (rdv.duree / 60) * SLOT_HEIGHT;
   return { top: Math.max(top, 0), height };
+}
+
+/**
+ * Répartit en colonnes les RDV qui se chevauchent. Sans cela, ils
+ * s'affichent l'un sur l'autre et l'un des deux devient invisible.
+ */
+export function layoutRdvs(rdvs: RendezVous[]): { rdv: RendezVous; lane: number; lanes: number }[] {
+  const start = (r: RendezVous) => new Date(r.date_heure).getTime();
+  const end = (r: RendezVous) => start(r) + Math.max(r.duree, 28) * 60_000; // 28 = hauteur minimale affichée
+  const result: { rdv: RendezVous; lane: number; lanes: number }[] = [];
+
+  let group: { rdv: RendezVous; lane: number }[] = [];
+  let laneEnds: number[] = [];
+  const flush = () => {
+    group.forEach((item) => result.push({ ...item, lanes: laneEnds.length }));
+    group = [];
+    laneEnds = [];
+  };
+
+  for (const rdv of [...rdvs].sort((a, b) => start(a) - start(b))) {
+    if (laneEnds.length > 0 && laneEnds.every((e) => e <= start(rdv))) flush();
+    let lane = laneEnds.findIndex((e) => e <= start(rdv));
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = end(rdv);
+    group.push({ rdv, lane });
+  }
+  flush();
+  return result;
 }
 
 function getWeekDays(date: Date): Date[] {

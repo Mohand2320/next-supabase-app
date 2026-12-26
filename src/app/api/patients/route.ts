@@ -75,13 +75,13 @@ function checkRateLimit(userId: string): boolean {
 export async function GET(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, user, error: authError } = await requireStaff();
+    const { isAuthorized, user, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     if (user && !checkRateLimit(user.id)) {
-      return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
+      return NextResponse.json({ error: 'Trop de requêtes, patientez une minute.' }, { status: 429 });
     }
 
     const url = new URL(request.url);
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     const validation = patientListQuerySchema.safeParse(normalized);
     if (!validation.success) {
       return NextResponse.json(
-        { error: 'Invalid query parameters', details: validation.error.format() },
+        { error: 'Filtres invalides', details: validation.error.format() },
         { status: 400 }
       );
     }
@@ -165,7 +165,7 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error('[API_ERROR] GET /api/patients:', error);
-      return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+      return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -179,16 +179,16 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error('[API_ERROR] GET /api/patients:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireStaff();
+    const { isAuthorized, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     const body = await request.json();
@@ -196,7 +196,7 @@ export async function POST(request: Request) {
 
     if (!validation.success) {
       return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.flatten().fieldErrors },
+        { error: validation.error.issues[0]?.message ?? 'Données invalides', details: validation.error.flatten().fieldErrors },
         { status: 400 }
       );
     }
@@ -224,13 +224,21 @@ export async function POST(request: Request) {
         .upsert([{ patient_id: patientData.id, ...profilePayload }], { onConflict: 'patient_id' });
 
       if (profileErr) {
-        console.warn('Could not insert profile:', profileErr.message || profileErr);
+        // Le patient existe déjà : le signaler sans échouer, pour éviter un doublon en réessayant
+        console.error('[API_ERROR] POST /api/patients profil médical:', profileErr);
+        return NextResponse.json(
+          {
+            ...dbToApi(patientData),
+            warning: "Patient créé, mais les informations médicales (allergies, antécédents, diabète) n'ont pas été enregistrées. Ressaisissez-les depuis sa fiche.",
+          },
+          { status: 201 }
+        );
       }
     }
 
     return NextResponse.json(dbToApi(patientData), { status: 201 });
   } catch (error) {
     console.error('[API_ERROR] POST /api/patients:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }

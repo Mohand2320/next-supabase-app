@@ -8,7 +8,7 @@ export async function DELETE(
 ) {
   const guard = await requireStaff();
   if (!guard.isAuthorized) {
-    return NextResponse.json({ error: guard.error }, { status: 401 });
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
 
   try {

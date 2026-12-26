@@ -24,6 +24,13 @@ export default function AgendaPage() {
         onNewRdv={() => agenda.openCreateModal()}
       />
 
+      {agenda.error && (
+        <div role="alert" className="flex items-center justify-between gap-3 border-b border-red-100 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 sm:px-8">
+          <span>Les rendez-vous n&apos;ont pas pu être chargés : {agenda.error}</span>
+          <button type="button" onClick={agenda.reload} className="shrink-0 underline">Réessayer</button>
+        </div>
+      )}
+
       <AgendaCalendar
         currentDate={agenda.currentDate}
         view={agenda.view}
@@ -42,6 +49,7 @@ export default function AgendaPage() {
         onTerminer={agenda.handleTerminer}
         onAnnuler={agenda.openCancelModal}
         onDelete={agenda.handleDelete}
+        onConvert={agenda.openConversion}
       />
 
       {agenda.createModalOpen && (

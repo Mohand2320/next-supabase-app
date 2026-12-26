@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
+import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -15,10 +15,12 @@ interface RdvDrawerProps {
   rdv: RendezVous | null;
   isOpen: boolean;
   onClose: () => void;
-  onConfirmer: (id: string) => void;
+  onConfirmer: (id: string) => Promise<void>;
   onAnnuler: () => void; // Opens cancel modal
-  onTerminer: (id: string) => void; // Opens terminer flow
-  onDelete: (id: string) => void;
+  onTerminer: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  /** Rattacher un RDV sans dossier à un patient (existant ou nouveau). */
+  onConvert: (rdv: RendezVous) => Promise<void>;
 }
 
 export default function RdvDrawer({
@@ -29,8 +31,24 @@ export default function RdvDrawer({
   onAnnuler,
   onTerminer,
   onDelete,
+  onConvert,
 }: RdvDrawerProps) {
   const confirm = useConfirm();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const run = async (action: () => Promise<void>, success?: string) => {
+    setBusy(true);
+    try {
+      await action();
+      if (success) toast.success(success);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'L\'opération a échoué. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!rdv) return null;
 
   const displayName = getDisplayName(rdv);
@@ -150,12 +168,14 @@ export default function RdvDrawer({
                 )}
 
                 {isMinimal && !rdv.patient_id && rdv.statut !== 'ANNULE' && (
-                  <Link
-                    href={`/dashboard/patients/new?nom=${encodeURIComponent(rdv.nom_minimal || '')}&prenom=${encodeURIComponent(rdv.prenom_minimal || '')}&telephone=${encodeURIComponent(rdv.telephone_minimal || '')}`}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 shadow-sm shadow-emerald-100 transition-all mt-4"
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run(() => onConvert(rdv))}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 shadow-sm shadow-emerald-100 transition-all mt-4 disabled:opacity-50"
                   >
-                    Créer la fiche patient
-                  </Link>
+                    Rattacher à une fiche patient
+                  </button>
                 )}
               </div>
             </div>
@@ -165,8 +185,9 @@ export default function RdvDrawer({
               <div className="p-4 sm:p-6 border-t border-slate-100 bg-slate-50 flex flex-wrap gap-2">
                 {rdv.statut === 'PLANIFIE' && (
                   <button
-                    onClick={() => onConfirmer(rdv.id)}
-                    className="flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-semibold hover:bg-emerald-700 transition-colors"
+                    disabled={busy}
+                    onClick={() => run(() => onConfirmer(rdv.id), 'Rendez-vous confirmé.')}
+                    className="flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Confirmer
@@ -175,8 +196,9 @@ export default function RdvDrawer({
                 
                 {(rdv.statut === 'PLANIFIE' || rdv.statut === 'CONFIRME') && (
                   <button
-                    onClick={() => onTerminer(rdv.id)}
-                    className="flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+                    disabled={busy}
+                    onClick={() => run(() => onTerminer(rdv.id), 'Rendez-vous terminé.')}
+                    className="flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Marquer Terminé
@@ -185,6 +207,7 @@ export default function RdvDrawer({
 
                 {rdv.statut !== 'ANNULE' && (
                   <button
+                    disabled={busy}
                     onClick={onAnnuler}
                     className="flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-rose-200 text-rose-600 rounded-lg text-sm font-semibold hover:bg-rose-50 transition-colors"
                   >
@@ -195,15 +218,16 @@ export default function RdvDrawer({
 
                 {(rdv.statut === 'PLANIFIE' || rdv.statut === 'ANNULE') && (
                   <button
+                    disabled={busy}
                     onClick={async () => {
-                  const ok = await confirm({
-                    title: 'Supprimer ce rendez-vous ?',
-                    message: "Le rendez-vous sera définitivement supprimé de l'agenda.",
-                    confirmLabel: 'Supprimer',
-                    danger: true,
-                  });
-                  if (ok) onDelete(rdv.id);
-                }}
+                      const ok = await confirm({
+                        title: 'Supprimer ce rendez-vous ?',
+                        message: "Le rendez-vous sera définitivement supprimé de l'agenda.",
+                        confirmLabel: 'Supprimer',
+                        danger: true,
+                      });
+                      if (ok) await run(() => onDelete(rdv.id), 'Rendez-vous supprimé.');
+                    }}
                     className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 bg-slate-100 text-slate-600 rounded-lg text-sm font-semibold hover:bg-slate-200 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />

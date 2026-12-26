@@ -74,8 +74,8 @@ export async function POST(
           nom: patient_data!.nom,
           prenom: patient_data!.prenom,
           telephone: patient_data!.telephone ?? rdv.telephone_minimal,
-          date_naissance: patient_data!.date_naissance ?? '2000-01-01',
-          sexe: patient_data!.sexe ?? 'M',
+          date_naissance: patient_data!.date_naissance,
+          sexe: patient_data!.sexe,
         }])
         .select()
         .single();
@@ -107,6 +107,11 @@ export async function POST(
 
     if (updateError) {
       console.error('[API_ERROR] update rdv patient_id:', updateError);
+      // Ne pas laisser une fiche orpheline : réessayer créerait un doublon
+      if (action === 'create_new') {
+        const { error: cleanupError } = await supabase.from('patients').delete().eq('id', finalPatientId);
+        if (cleanupError) console.error('[API_ERROR] nettoyage patient orphelin:', cleanupError);
+      }
       return NextResponse.json({ error: 'Erreur lors du rattachement' }, { status: 500 });
     }
 

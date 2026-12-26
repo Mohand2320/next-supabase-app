@@ -70,7 +70,7 @@ export function usePaginatedList<T>(
           setError(err.message || 'Erreur de chargement');
         }
       } finally {
-        setIsLoading(false);
+        if (abortRef.current === controller) setIsLoading(false);
       }
     },
     [buildUrl]

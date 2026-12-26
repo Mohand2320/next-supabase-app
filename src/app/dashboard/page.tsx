@@ -120,7 +120,7 @@ function useDashboardStats() {
 
       const results = await Promise.all([
         supabase.from('rendez_vous').select('id', { count: 'exact', head: true }).gte('date_heure', todayStart).lte('date_heure', todayEnd),
-        supabase.from('rendez_vous').select('id', { count: 'exact', head: true }).eq('statut', 'PLANIFIE'),
+        supabase.from('rendez_vous').select('id', { count: 'exact', head: true }).eq('statut', 'PLANIFIE').gte('date_heure', todayStart),
         supabase.from('patients').select('id', { count: 'exact', head: true }),
         supabase.from('patients').select('id', { count: 'exact', head: true }).gte('created_at', thirtyDaysAgoStart),
       ]);
@@ -237,7 +237,7 @@ export default function DashboardPage() {
     <>
       {/* Header */}
       <header className="h-14 sm:h-16 border-b border-slate-200 bg-white/80 backdrop-blur-md flex items-center justify-between px-4 sm:px-8 sticky top-0 z-10">
-        <h2 className="text-lg sm:text-xl font-bold text-slate-900 pl-10 lg:pl-0">Dashboard</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 pl-10 lg:pl-0">Tableau de bord</h2>
         <div className="flex items-center gap-2 sm:gap-4">
           <Link
             href="/dashboard/patients/new"
@@ -316,7 +316,7 @@ export default function DashboardPage() {
           className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
         >
           <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900">Prochains Rendez-vous</h3>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">Rendez-vous du jour</h3>
             <Link href="/dashboard/agenda" className="text-blue-600 text-xs sm:text-sm font-semibold hover:underline">
               Voir tout l&apos;agenda
             </Link>
@@ -335,7 +335,7 @@ export default function DashboardPage() {
             </div>
           ) : filteredRdvs.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="text-sm text-slate-500">Aucun rendez-vous à venir.</p>
+              <p className="text-sm text-slate-500">Aucun rendez-vous aujourd&apos;hui.</p>
             </div>
           ) : (
             <>

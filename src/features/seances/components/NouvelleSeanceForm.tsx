@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/ui/toast';
 import { createClientBrowser } from '@/lib/supabase/client';
 import { Loader2, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import OdontogramSelector, { ToothConditionGroup } from '@/features/seances/components/OdontogramSelector';
@@ -35,6 +36,7 @@ export default function NouvelleSeanceForm({
   patient
 }: NouvelleSeanceFormProps) {
   const router = useRouter();
+  const toast = useToast();
   const supabase = createClientBrowser();
 
   // === TÂCHE 4 : Denture auto ===
@@ -43,7 +45,6 @@ export default function NouvelleSeanceForm({
   // === ETATS GLOBAUX SEANCE ===
   const typeDenture: TypeDenture = dentureInitiale;
   const [observations, setObservations] = useState('');
-  const [dateHeure, setDateHeure] = useState(new Date().toISOString().slice(0, 16));
   
   // === ETATS LIGNES ===
   const [dentsSelectionnees, setDentsSelectionnees] = useState<ToothDetail[]>([]);
@@ -151,12 +152,13 @@ export default function NouvelleSeanceForm({
         seanceId,
         patientId,
         dentisteId,
-        dateHeure: new Date(dateHeure).toISOString(),
+        dateHeure: new Date().toISOString(),
         observations,
         typeDenture,
         actes: lignes
       });
       
+      toast.success('Séance enregistrée.');
       router.push(`/dashboard/patients/${patientId}`);
       router.refresh();
     } catch (err: any) {
@@ -381,8 +383,9 @@ export default function NouvelleSeanceForm({
                       </span>
                       <button 
                         onClick={() => handleSupprimerLigne(ligne.cleTemporaire)}
-                        className="text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                        className="text-slate-400 hover:text-rose-500 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1"
                         title="Supprimer"
+                        aria-label={`Supprimer ${ligne.libelle}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

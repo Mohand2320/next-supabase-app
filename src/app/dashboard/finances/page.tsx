@@ -147,7 +147,7 @@ export default function FinancesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Tableau de bord financier</h1>
+          <h1 className="pl-12 text-2xl font-bold text-slate-900 lg:pl-0">Tableau de bord financier</h1>
           <p className="mt-1 text-sm text-slate-500">
             Vue d'ensemble de l'activité du cabinet
           </p>

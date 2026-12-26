@@ -14,7 +14,7 @@ export async function POST(
 ) {
   const guard = await requireStaff();
   if (!guard.isAuthorized) {
-    return NextResponse.json({ error: guard.error }, { status: 401 });
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
 
   try {
@@ -96,8 +96,8 @@ export async function POST(
           nom: patient_data!.nom,
           prenom: patient_data!.prenom,
           telephone: patient_data!.telephone ?? entry.telephone_minimal,
-          date_naissance: patient_data!.date_naissance ?? '2000-01-01',
-          sexe: patient_data!.sexe ?? 'M',
+          date_naissance: patient_data!.date_naissance,
+          sexe: patient_data!.sexe,
         }])
         .select()
         .single();
@@ -126,6 +126,11 @@ export async function POST(
 
     if (updateQueueError) {
       console.error('[API_ERROR] update file_attente:', updateQueueError);
+      // Ne pas laisser une fiche orpheline : réessayer créerait un doublon
+      if (action === 'create_new') {
+        const { error: cleanupError } = await supabase.from('patients').delete().eq('id', finalPatientId);
+        if (cleanupError) console.error('[API_ERROR] nettoyage patient orphelin:', cleanupError);
+      }
       return NextResponse.json(
         { error: 'Erreur lors de la liaison à la file d\'attente' },
         { status: 500 }

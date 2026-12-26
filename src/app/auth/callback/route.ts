@@ -6,7 +6,10 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   // "next" parameter can be used to redirect the user somewhere after login.
   // Par défaut, s'ils arrivent via un code (invitation ou mot de passe oublié), on les envoie créer leur mot de passe.
-  const next = searchParams.get('next') ?? '/update-password';
+  // Chemin interne uniquement : « @site.com » ou « //site.com » enverraient l'utilisateur ailleurs.
+  const requested = searchParams.get('next') ?? '/update-password';
+  const target = requested.startsWith('/') ? new URL(requested, origin) : null;
+  const next = target && target.origin === origin ? target : new URL('/update-password', origin);
 
   if (code) {
     const supabase = await createClientServer();
@@ -14,7 +17,7 @@ export async function GET(request: Request) {
     
     if (!error) {
       // Si la connexion a réussi via le code, on redirige vers update-password ou dashboard
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(next);
     } else {
       console.error("Auth callback error:", error.message);
     }

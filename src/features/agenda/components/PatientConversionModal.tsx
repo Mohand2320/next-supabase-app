@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useToast } from '@/components/ui/toast';
+import { inputClasses } from '@/components/ui/field';
 import { X, UserPlus, Users, User, ArrowRight, Check } from 'lucide-react';
 import type { RdvConvertPatientPayload } from '@/features/agenda/types/rdv';
 
@@ -28,23 +30,32 @@ export default function PatientConversionModal({
 }: PatientConversionModalProps) {
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | 'NEW'>('NEW');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dateNaissance, setDateNaissance] = useState('');
+  const [sexe, setSexe] = useState<'' | 'M' | 'F'>('');
+  const toast = useToast();
 
   if (!data) return null;
 
   const { item, candidats } = data;
   const hasCandidates = candidats && candidats.length > 0;
 
+  const isNew = selectedCandidateId === 'NEW';
+  const canSubmit = !isNew || (dateNaissance !== '' && sexe !== '');
+
   const handleSubmit = async () => {
+    if (isNew && (!dateNaissance || !sexe)) return;
     try {
       setIsSubmitting(true);
       
-      const payload: RdvConvertPatientPayload = selectedCandidateId === 'NEW'
+      const payload: RdvConvertPatientPayload = isNew && sexe
         ? {
             action: 'create_new',
             patient_data: {
               nom: item.nom_minimal || '',
               prenom: item.prenom_minimal || '',
               telephone: item.telephone_minimal || '',
+              date_naissance: dateNaissance,
+              sexe,
             }
           }
         : {
@@ -53,9 +64,10 @@ export default function PatientConversionModal({
           };
 
       await onConfirm(item.id, payload);
+      toast.success('Fiche patient rattachée.');
       // Close handled by parent
     } catch (error) {
-      console.error(error);
+      toast.error(error instanceof Error ? error.message : 'Le rattachement a échoué. Réessayez.');
       setIsSubmitting(false);
     }
   };
@@ -82,7 +94,7 @@ export default function PatientConversionModal({
             <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
               <UserPlus className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900">Convertir en dossier patient</h2>
+            <h2 className="text-lg font-bold text-slate-900">Rattacher à une fiche patient</h2>
             <button onClick={onClose} className="ml-auto p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
               <X className="w-5 h-5" />
             </button>
@@ -91,10 +103,10 @@ export default function PatientConversionModal({
           <div className="p-6 space-y-5">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
               <p className="text-sm font-medium text-slate-800 mb-1">
-                Le RDV du nouveau patient <span className="font-bold">{item.prenom_minimal} {item.nom_minimal}</span> est terminé.
+                <span className="font-bold">{item.prenom_minimal} {item.nom_minimal}</span> n&apos;a pas encore de dossier.
               </p>
               <p className="text-xs text-slate-500">
-                Souhaitez-vous rattacher ce RDV à une fiche patient pour générer la séance de traitement correspondante ?
+                Choisissez sa fiche si elle existe déjà, sinon créez-la. Si le rendez-vous est terminé, sa séance sera ajoutée au dossier.
               </p>
             </div>
 
@@ -159,6 +171,40 @@ export default function PatientConversionModal({
                   </div>
                 </div>
               </label>
+
+              {isNew && (
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="conversion-naissance" className="mb-1.5 block text-sm font-medium text-slate-700">
+                      Date de naissance <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="conversion-naissance"
+                      type="date"
+                      required
+                      value={dateNaissance}
+                      onChange={(e) => setDateNaissance(e.target.value)}
+                      className={inputClasses}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="conversion-sexe" className="mb-1.5 block text-sm font-medium text-slate-700">
+                      Sexe <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="conversion-sexe"
+                      required
+                      value={sexe}
+                      onChange={(e) => setSexe(e.target.value as '' | 'M' | 'F')}
+                      className={inputClasses}
+                    >
+                      <option value="">— Choisir —</option>
+                      <option value="M">Homme</option>
+                      <option value="F">Femme</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -167,14 +213,14 @@ export default function PatientConversionModal({
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-lg transition-colors"
             >
-              Ignorer (Garder nouveau)
+              Plus tard
             </button>
             <button
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canSubmit}
               className="px-6 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all shadow-md shadow-blue-100 flex items-center gap-2"
             >
-              {isSubmitting ? 'Traitement...' : 'Convertir'}
+              {isSubmitting ? 'Traitement...' : isNew ? 'Créer la fiche' : 'Rattacher'}
               {!isSubmitting && <ArrowRight className="w-4 h-4" />}
             </button>
           </div>

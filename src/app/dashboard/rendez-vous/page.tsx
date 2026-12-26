@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { CalendarCheck, PlusCircle, Search, X, Loader2, ChevronLeft, ChevronRight, ArrowUpDown, Eye } from 'lucide-react';
 import { motion } from 'motion/react';
 import RdvCreateModal from '@/features/agenda/components/RdvCreateModal';
 import RdvDrawer from '@/features/agenda/components/RdvDrawer';
+import PatientConversionModal from '@/features/agenda/components/PatientConversionModal';
+import { useToast } from '@/components/ui/toast';
 import RdvCancelModal from '@/features/agenda/components/RdvCancelModal';
-import { createRdv, fetchRdv, fetchRdvs as fetchRdvsApi, updateRdvStatus, deleteRdv } from '@/features/agenda/services/rdv.service';
-import type { RendezVous, RdvCreatePayload, OrigineAnnulation } from '@/features/agenda/types/rdv';
+import { createRdv, fetchRdv, updateRdvStatus, deleteRdv, convertMinimalToPatient, findPatientCandidates, type PatientCandidate } from '@/features/agenda/services/rdv.service';
+import type { RendezVous, RdvCreatePayload, RdvConvertPatientPayload, OrigineAnnulation } from '@/features/agenda/types/rdv';
 import { STATUT_LABELS, STATUT_COLORS, formatHeure, formatDate, getDisplayName } from '@/features/agenda/types/rdv';
 import { RowActions } from '@/components/ui/row-actions';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
@@ -53,6 +55,10 @@ export default function RendezVousPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
 
+  // Rattachement d'un RDV sans dossier à un patient
+  const [conversionData, setConversionData] = useState<{ item: RendezVous; candidats: PatientCandidate[] } | null>(null);
+  const toast = useToast();
+
   // Modal annulation
   const [cancelRdvId, setCancelRdvId] = useState<string | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -61,6 +67,8 @@ export default function RendezVousPage() {
   const apiParams = React.useMemo(() => {
     const end = dateTo ? new Date(dateTo + 'T23:59:59') : new Date();
     const start = dateFrom ? new Date(dateFrom + 'T00:00:00') : new Date();
+    // Sans filtre de date : d'il y a un an à dans un an (les RDV à venir compris)
+    if (!dateTo) end.setFullYear(end.getFullYear() + 1);
     if (!dateFrom) start.setFullYear(start.getFullYear() - 1);
 
     const p: Record<string, string> = {
@@ -90,9 +98,6 @@ export default function RendezVousPage() {
     deps: [apiParams],
   });
 
-  // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [apiParams]);
-
   // --- Création RDV ---
   const handleCreateRdv = useCallback(async (payload: RdvCreatePayload) => {
     await createRdv(payload);
@@ -107,12 +112,14 @@ export default function RendezVousPage() {
     try {
       const full = await fetchRdv(apt.id);
       setDrawerRdv(full);
-    } catch {
+    } catch (err) {
+      setDrawerOpen(false);
       setDrawerRdv(null);
+      toast.error(err instanceof Error ? err.message : 'Le rendez-vous n\'a pas pu être chargé.');
     } finally {
       setDrawerLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -126,7 +133,22 @@ export default function RendezVousPage() {
   }, [closeDrawer, reload]);
 
   const handleTerminer = useCallback(async (rdvId: string) => {
-    await updateRdvStatus(rdvId, { nouveau_statut: 'TERMINE' });
+    const result = await updateRdvStatus(rdvId, { nouveau_statut: 'TERMINE' });
+    closeDrawer();
+    reload();
+    if (result.conversion_proposee) {
+      setConversionData({ item: result.rdv, candidats: result.candidats_patients ?? [] });
+    }
+  }, [closeDrawer, reload]);
+
+  const openConversion = useCallback(async (rdv: RendezVous) => {
+    const candidats = await findPatientCandidates(rdv.nom_minimal, rdv.telephone_minimal);
+    setConversionData({ item: rdv, candidats });
+  }, []);
+
+  const handleConvertPatient = useCallback(async (rdvId: string, payload: RdvConvertPatientPayload) => {
+    await convertMinimalToPatient(rdvId, payload);
+    setConversionData(null);
     closeDrawer();
     reload();
   }, [closeDrawer, reload]);
@@ -229,8 +251,8 @@ export default function RendezVousPage() {
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortOption)}
                 >
-                  <option value="date_desc">Plus récent</option>
-                  <option value="date_asc">Plus ancien</option>
+                  <option value="date_desc">Date décroissante</option>
+                  <option value="date_asc">Date croissante</option>
                 </select>
               </div>
             </div>
@@ -453,7 +475,16 @@ export default function RendezVousPage() {
         onAnnuler={() => { setCancelRdvId(drawerRdv?.id ?? null); openCancelModal(); }}
         onTerminer={handleTerminer}
         onDelete={handleDelete}
+        onConvert={openConversion}
       />
+
+      {conversionData && (
+        <PatientConversionModal
+          data={conversionData}
+          onClose={() => setConversionData(null)}
+          onConfirm={handleConvertPatient}
+        />
+      )}
 
       {/* Modal annulation */}
       {cancelModalOpen && (

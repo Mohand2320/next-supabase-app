@@ -1,4 +1,6 @@
 export type Gender = 'M' | 'F' | 'Other';
+export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+export type BloodType = (typeof BLOOD_TYPES)[number];
 export type PatientGenderFilter = 'all' | 'male' | 'female';
 export type PatientCreationPreset = 'all' | 'today' | 'week' | 'month' | 'custom';
 export type PatientSortOption = 'name_asc' | 'name_desc' | 'newest' | 'oldest';
@@ -12,6 +14,9 @@ export interface Patient {
   phone: string | null;
   email: string | null;
   address: string | null;
+  insurance_number: string | null;
+  blood_type: BloodType | null;
+  has_diabetes: boolean;
   allergies: string | null;
   medical_history: string | null;
   internal_notes: string | null;

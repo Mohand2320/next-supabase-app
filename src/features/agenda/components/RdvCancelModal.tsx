@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useToast } from '@/components/ui/toast';
 import { X, AlertCircle } from 'lucide-react';
 import type { OrigineAnnulation } from '@/features/agenda/types/rdv';
 
@@ -18,6 +19,7 @@ export default function RdvCancelModal({
 }: RdvCancelModalProps) {
   const [origine, setOrigine] = useState<OrigineAnnulation>('PATIENT');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const toast = useToast();
 
   if (!isOpen) return null;
 
@@ -27,7 +29,7 @@ export default function RdvCancelModal({
       await onConfirm(origine);
       // Close is handled by parent
     } catch (error) {
-      console.error(error);
+      toast.error(error instanceof Error ? error.message : "L'annulation a échoué. Réessayez.");
       setIsSubmitting(false);
     }
   };

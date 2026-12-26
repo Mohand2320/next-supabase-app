@@ -16,6 +16,7 @@ import {
   updateRdvStatus,
   deleteRdv,
   convertMinimalToPatient,
+  findPatientCandidates,
 } from '@/features/agenda/services/rdv.service';
 
 // ============================================================
@@ -66,6 +67,7 @@ export interface UseAgendaReturn {
   handleAnnuler: (rdvId: string, origine: OrigineAnnulation) => Promise<void>;
   handleDelete: (rdvId: string) => Promise<void>;
   handleConvertPatient: (rdvId: string, payload: RdvConvertPatientPayload) => Promise<void>;
+  openConversion: (rdv: RendezVous) => Promise<void>;
   closeConversion: () => void;
 
   // Prefilled date for create modal
@@ -133,7 +135,8 @@ export function useAgenda(): UseAgendaReturn {
       const { start, end } = getDateRange(currentDate, view);
       const result = await fetchRdvs(
         { date_debut: start, date_fin: end },
-        controller.signal
+        controller.signal,
+        { limit: 1000 }
       );
       setRdvs(result.data || []);
     } catch (err: any) {
@@ -141,7 +144,7 @@ export function useAgenda(): UseAgendaReturn {
         setError(err.message || 'Erreur de chargement');
       }
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) setLoading(false);
     }
   }, [currentDate, view]);
 
@@ -159,7 +162,7 @@ export function useAgenda(): UseAgendaReturn {
       const d = new Date(prev);
       if (view === 'day') d.setDate(d.getDate() - 1);
       else if (view === 'week') d.setDate(d.getDate() - 7);
-      else d.setMonth(d.getMonth() - 1);
+      else d.setMonth(d.getMonth() - 1, 1); // le 1er : reculer depuis le 31 sauterait un mois
       return d;
     });
   }, [view]);
@@ -169,7 +172,7 @@ export function useAgenda(): UseAgendaReturn {
       const d = new Date(prev);
       if (view === 'day') d.setDate(d.getDate() + 1);
       else if (view === 'week') d.setDate(d.getDate() + 7);
-      else d.setMonth(d.getMonth() + 1);
+      else d.setMonth(d.getMonth() + 1, 1);
       return d;
     });
   }, [view]);
@@ -247,8 +250,14 @@ export function useAgenda(): UseAgendaReturn {
   ) => {
     await convertMinimalToPatient(rdvId, payload);
     setConversionData(null);
+    closeDrawer();
     await loadRdvs();
-  }, [loadRdvs]);
+  }, [closeDrawer, loadRdvs]);
+
+  const openConversion = useCallback(async (rdv: RendezVous) => {
+    const candidats = await findPatientCandidates(rdv.nom_minimal, rdv.telephone_minimal);
+    setConversionData({ item: rdv, candidats });
+  }, []);
 
   const closeConversion = useCallback(() => setConversionData(null), []);
 
@@ -281,6 +290,7 @@ export function useAgenda(): UseAgendaReturn {
     handleAnnuler,
     handleDelete,
     handleConvertPatient,
+    openConversion,
     closeConversion,
     prefilledDate,
     reload: loadRdvs,
