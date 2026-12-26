@@ -180,3 +180,15 @@ export async function searchPatients(
     telephone: p.phone,
   }));
 }
+
+export type PatientCandidate = { id: string; nom: string; prenom: string; telephone: string | null };
+
+/**
+ * Patients déjà enregistrés pouvant correspondre à une personne sans dossier
+ * (même nom ou même téléphone), à proposer avant de créer une fiche.
+ */
+export async function findPatientCandidates(nom: string | null, telephone: string | null): Promise<PatientCandidate[]> {
+  const terms = [nom, telephone].filter((term): term is string => !!term?.trim());
+  const results = await Promise.all(terms.map((term) => searchPatients(term)));
+  return Array.from(new Map(results.flat().map((patient) => [patient.id, patient])).values());
+}

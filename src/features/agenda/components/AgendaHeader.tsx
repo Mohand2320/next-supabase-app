@@ -45,6 +45,19 @@ function formatTitle(date: Date, view: CalendarView): string {
   return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 }
 
+// Mobile : l'année et les noms complets ne tiennent pas sur une ligne
+function formatShortTitle(date: Date, view: CalendarView): string {
+  if (view === 'day') return date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  if (view === 'month') return date.toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+
+  const monday = new Date(date);
+  monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const short = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  return `${short(monday)}–${short(sunday)}`;
+}
+
 export default function AgendaHeader({
   currentDate,
   view,
@@ -57,7 +70,7 @@ export default function AgendaHeader({
   return (
     <header className="h-14 sm:h-16 border-b border-slate-200 bg-white/80 backdrop-blur-md flex items-center justify-between px-4 sm:px-8 sticky top-0 z-10">
       {/* Left: Navigation */}
-      <div className="flex items-center gap-2 sm:gap-4 pl-10 lg:pl-0">
+      <div className="flex items-center gap-2 sm:gap-4 pl-10 lg:pl-0 min-w-0">
         <div className="flex items-center gap-1">
           <button
             onClick={onPrev}
@@ -83,13 +96,14 @@ export default function AgendaHeader({
           Aujourd&apos;hui
         </button>
 
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 capitalize">
-          {formatTitle(currentDate, view)}
+        <h2 className="min-w-0 truncate text-sm sm:text-lg font-bold text-slate-900 capitalize">
+          <span className="sm:hidden">{formatShortTitle(currentDate, view)}</span>
+          <span className="hidden sm:inline">{formatTitle(currentDate, view)}</span>
         </h2>
       </div>
 
       {/* Right: View Switcher + New RDV */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         {/* View switcher */}
         <div className="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5">
           {(['day', 'week', 'month'] as CalendarView[]).map((v) => (

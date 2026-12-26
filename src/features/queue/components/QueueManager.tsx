@@ -13,6 +13,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 
+import { findPatientCandidates } from '@/features/agenda/services/rdv.service';
 import { queueService } from '@/features/queue/services/queue.service';
 import type { FileAttente, StatutQueue } from '@/features/queue/types/queue';
 import type { RdvConvertPatientPayload } from '@/features/agenda/types/rdv';
@@ -145,31 +146,14 @@ export default function QueueManager() {
   }, [router]);
 
   const handleOpenConversion = useCallback(async (item: FileAttente) => {
-    let candidats: Array<{ id: string; nom: string; prenom: string; telephone: string | null }> = [];
-
-    if (item.nom_minimal || item.telephone_minimal) {
-      try {
-        const params = new URLSearchParams();
-        if (item.nom_minimal) params.set('search', item.nom_minimal);
-        params.set('limit', '10');
-
-        const res = await fetch(`/api/patients?${params.toString()}`);
-        if (res.ok) {
-          const payload = await res.json();
-          candidats = (payload?.data || []).map((p: any) => ({
-            id: p.id,
-            nom: p.last_name,
-            prenom: p.first_name,
-            telephone: p.phone,
-          }));
-        }
-      } catch {
-        // Échec silencieux — la modale s'ouvre sans candidats
-      }
+    try {
+      const candidats = await findPatientCandidates(item.nom_minimal, item.telephone_minimal);
+      setConversionData({ item, candidats });
+    } catch {
+      // Ne pas ouvrir sans candidats : on créerait un doublon sans le savoir
+      toast.error('La recherche de patients existants a échoué. Réessayez.');
     }
-
-    setConversionData({ item, candidats });
-  }, []);
+  }, [toast]);
 
   const handleConvertPatient = useCallback(async (
     itemId: string,

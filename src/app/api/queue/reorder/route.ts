@@ -6,7 +6,7 @@ import { reorderQueueSchema } from '@/features/queue/schemas/queue';
 export async function PATCH(req: NextRequest) {
   const guard = await requireStaff();
   if (!guard.isAuthorized) {
-    return NextResponse.json({ error: guard.error }, { status: 401 });
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
 
   try {
@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err: any) {
     console.error('[PATCH /api/queue/reorder] Erreur:', err);
     if (err.name === 'ZodError') {
-      return NextResponse.json({ error: 'Données invalides', details: err.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Données invalides', details: err.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Erreur interne du serveur' }, { status: 500 });
   }

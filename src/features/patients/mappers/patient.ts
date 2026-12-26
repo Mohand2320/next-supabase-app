@@ -10,6 +10,8 @@ export const apiToDb = (obj: any) => {
   if (obj.address !== undefined) mapped.adresse = obj.address;
   if (obj.phone !== undefined) mapped.telephone = obj.phone;
   if (obj.email !== undefined) mapped.email = obj.email;
+  if (obj.insurance_number !== undefined) mapped.num_assurance = obj.insurance_number || null;
+  if (obj.blood_type !== undefined) mapped.groupe_sanguin = obj.blood_type || null;
   return mapped;
 };
 
@@ -24,23 +26,23 @@ export const dbToApi = (row: any) => {
     address: row.adresse ?? row.address,
     phone: row.telephone ?? row.phone,
     email: row.email,
+    insurance_number: row.num_assurance,
+    blood_type: row.groupe_sanguin,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
 };
 
+/** « Pénicilline, Latex » → ['Pénicilline', 'Latex']. Vide → [] (colonnes NOT NULL). */
+const toTextArray = (value: unknown): string[] => {
+  const items = Array.isArray(value) ? value : String(value ?? '').split(/[,\n]/);
+  return items.map((item) => String(item).trim()).filter(Boolean);
+};
+
 export const profileApiToDb = (obj: any) => {
-  const mapped: any = {};
-  if (obj.allergies !== undefined) {
-    // accept comma-separated or textarea; convert to array
-    if (Array.isArray(obj.allergies)) mapped.allergies = obj.allergies;
-    else if (typeof obj.allergies === 'string') mapped.allergies = obj.allergies.split(',').map((s: string) => s.trim()).filter(Boolean);
-    else mapped.allergies = null;
-  }
-  if (obj.medical_history !== undefined) {
-    if (Array.isArray(obj.medical_history)) mapped.antecedents = obj.medical_history;
-    else if (typeof obj.medical_history === 'string') mapped.antecedents = obj.medical_history.split(',').map((s: string) => s.trim()).filter(Boolean);
-    else mapped.antecedents = null;
-  }
+  const mapped: { allergies?: string[]; antecedents?: string[]; diabete?: boolean } = {};
+  if (obj.allergies !== undefined) mapped.allergies = toTextArray(obj.allergies);
+  if (obj.medical_history !== undefined) mapped.antecedents = toTextArray(obj.medical_history);
+  if (obj.has_diabetes !== undefined) mapped.diabete = obj.has_diabetes;
   return mapped;
 };

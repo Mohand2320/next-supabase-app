@@ -4,16 +4,18 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Save, Loader2, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { PatientInsert } from '@/features/patients/types/patient';
+import { useToast } from '@/components/ui/toast';
+import { BLOOD_TYPES, type PatientInsert } from '@/features/patients/types/patient';
 
 export default function NewPatientPage() {
   const router = useRouter();
+  const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState<PatientInsert>({
+  const [form, setForm] = useState<Omit<PatientInsert, 'internal_notes'>>({
     first_name: '', last_name: '', date_of_birth: '', gender: null,
     phone: '', email: '', address: '', allergies: '',
-    medical_history: '', internal_notes: '',
+    medical_history: '', insurance_number: '', blood_type: null, has_diabetes: false,
   });
 
   React.useEffect(() => {
@@ -35,7 +37,7 @@ export default function NewPatientPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     let newValue: any = value;
-    if (name === 'gender') newValue = value === '' ? null : value;
+    if (name === 'gender' || name === 'blood_type') newValue = value === '' ? null : value;
     setForm((prev) => ({ ...prev, [name]: newValue } as any));
   };
 
@@ -59,7 +61,14 @@ export default function NewPatientPage() {
     setSaving(true);
     try {
       const res = await fetch('/api/patients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-      if (!res.ok) { const json = await res.json(); throw new Error(json.error || 'Erreur lors de la création'); }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || 'Erreur lors de la création');
+      if (json?.warning) {
+        toast.error(json.warning);
+        router.push(`/dashboard/patients/${json.id}`);
+        return;
+      }
+      toast.success('Patient enregistré.');
       router.push('/dashboard/patients');
     } catch (err: any) { setError(err.message); }
     finally { setSaving(false); }
@@ -106,6 +115,10 @@ export default function NewPatientPage() {
                   <option value="F">Femme</option>
                 </select>
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="insurance_number" className={labelClass}>N° d&apos;assurance (Chifa)</label>
+                <input id="insurance_number" name="insurance_number" maxLength={50} value={form.insurance_number || ''} onChange={handleChange} className={inputClass} />
+              </div>
             </div>
           </div>
 
@@ -130,17 +143,26 @@ export default function NewPatientPage() {
           <div className="p-4 sm:p-6 border-b border-slate-100">
             <h3 className="text-base font-bold text-slate-900 mb-4 sm:mb-5">Informations médicales</h3>
             <div className="space-y-4 sm:space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 sm:items-end">
+                <div>
+                  <label htmlFor="blood_type" className={labelClass}>Groupe sanguin</label>
+                  <select id="blood_type" name="blood_type" value={form.blood_type || ''} onChange={handleChange} className={inputClass}>
+                    <option value="">Non renseigné</option>
+                    {BLOOD_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                  </select>
+                </div>
+                <label className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 cursor-pointer hover:bg-slate-50 transition-colors">
+                  <input type="checkbox" checked={form.has_diabetes} onChange={(e) => setForm((prev) => ({ ...prev, has_diabetes: e.target.checked }))} className="w-4 h-4 accent-blue-600" />
+                  Patient diabétique
+                </label>
+              </div>
               <div>
                 <label className={labelClass}>Allergies</label>
                 <textarea name="allergies" value={form.allergies || ''} onChange={handleChange} className={inputClass + " min-h-[80px] resize-y"} placeholder="Pénicilline, Latex..." />
               </div>
               <div>
                 <label className={labelClass}>Antécédents médicaux</label>
-                <textarea name="medical_history" value={form.medical_history || ''} onChange={handleChange} className={inputClass + " min-h-[80px] resize-y"} placeholder="Diabète, hypertension..." />
-              </div>
-              <div>
-                <label className={labelClass}>Notes médicales</label>
-                <textarea name="internal_notes" value={form.internal_notes || ''} onChange={handleChange} className={inputClass + " min-h-[80px] resize-y"} placeholder="Remarques internes..." />
+                <textarea name="medical_history" value={form.medical_history || ''} onChange={handleChange} className={inputClass + " min-h-[80px] resize-y"} placeholder="Hypertension, asthme..." />
               </div>
             </div>
           </div>

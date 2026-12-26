@@ -2,6 +2,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireCapability } from '@/lib/auth/guards';
+import { isRole } from '@/lib/auth/permissions';
 import { revalidatePath } from 'next/cache';
 
 export interface AdminUserListItem {
@@ -27,6 +28,13 @@ async function requireUserManager() {
 
 const MIN_PASSWORD_LENGTH = 8;
 
+// Traduit les erreurs attendues de Supabase ; le reste garde son message d'origine
+function toUserMessage(err: { code?: string; message?: string } | null, fallback: string): string {
+  if (err?.code === '23505') return 'Cet identifiant est déjà utilisé par un autre assistant. Choisissez-en un autre.';
+  if (err?.code === 'email_exists') return 'Un utilisateur avec cet email existe déjà.';
+  return err?.message || fallback;
+}
+
 export async function getUsersList(): Promise<{ data: AdminUserListItem[] | null, error: string | null }> {
   try {
     await requireUserManager();
@@ -45,8 +53,10 @@ export async function getUsersList(): Promise<{ data: AdminUserListItem[] | null
     if (authError) throw authError;
 
     // 3. Récupérer les noms depuis dentistes et assistants
-    const { data: dentistes } = await supabaseAdmin.from('dentistes').select('id, nom, prenom, specialite');
-    const { data: assistants } = await supabaseAdmin.from('assistants').select('id, nom, prenom, login');
+    const { data: dentistes, error: dentistesError } = await supabaseAdmin.from('dentistes').select('id, nom, prenom, specialite');
+    if (dentistesError) throw dentistesError;
+    const { data: assistants, error: assistantsError } = await supabaseAdmin.from('assistants').select('id, nom, prenom, login');
+    if (assistantsError) throw assistantsError;
 
     // 4. Fusionner les données
     const list: AdminUserListItem[] = (profiles || []).map(p => {
@@ -118,6 +128,12 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
     if (!password || password.length < MIN_PASSWORD_LENGTH) {
       throw new Error(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`);
     }
+    if (!isRole(role)) throw new Error('Rôle invalide.');
+
+    email = email.trim().toLowerCase();
+    nom = nom.trim();
+    prenom = prenom.trim();
+    if (!email || !nom || !prenom) throw new Error("Le nom, le prénom et l'email sont obligatoires.");
 
     // 1. Créer l'utilisateur avec le mot de passe saisi (évite la limite d'emails de Supabase)
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -137,7 +153,7 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
       const { data: dData, error: dError } = await supabaseAdmin.from('dentistes').insert({
         nom,
         prenom,
-        specialite: specialiteOrLogin || null,
+        specialite: specialiteOrLogin.trim() || null,
         numero_rpps: null
       }).select('id').single();
 
@@ -150,7 +166,8 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
       const { data: aData, error: aError } = await supabaseAdmin.from('assistants').insert({
         nom,
         prenom,
-        login: specialiteOrLogin
+        // login est UNIQUE NOT NULL : un identifiant vide bloquerait l'assistant suivant
+        login: specialiteOrLogin.trim() || email
       }).select('id').single();
 
       if (aError) {
@@ -180,10 +197,7 @@ export async function inviteUser(email: string, nom: string, prenom: string, rol
     return { success: true, error: null };
   } catch (err: any) {
     console.error('[admin.service] inviteUser error:', err);
-    if (err.message && err.message.includes('already registered')) {
-      return { success: false, error: 'Un utilisateur avec cet email existe déjà.' };
-    }
-    return { success: false, error: err.message || 'Erreur lors de l\'invitation' };
+    return { success: false, error: toUserMessage(err, 'Erreur lors de l\'invitation') };
   }
 }
 
@@ -196,6 +210,10 @@ export async function updateUser(
   try {
     await requireUserManager();
 
+    nom = nom.trim();
+    prenom = prenom.trim();
+    if (!nom || !prenom) throw new Error('Le nom et le prénom sont obligatoires.');
+
     // 1. Récupérer le profil actuel
     const { data: profile, error: profileError } = await supabaseAdmin
       .from('user_profiles')
@@ -205,29 +223,37 @@ export async function updateUser(
 
     if (profileError || !profile) throw new Error("Profil introuvable");
 
-    // 2. Mettre à jour metadata auth
-    await supabaseAdmin.auth.admin.updateUserById(userId, {
+    // 2. Mettre à jour la table métier (source de l'affichage) en premier :
+    //    en cas de refus, rien n'est modifié à moitié
+    if (profile.role === 'dentiste' && profile.dentiste_id) {
+      const { error } = await supabaseAdmin
+        .from('dentistes')
+        .update({ nom, prenom, specialite: specialiteOrLogin.trim() || null })
+        .eq('id', profile.dentiste_id);
+      if (error) throw error;
+    } else if (profile.role === 'assistant' && profile.assistant_id) {
+      // Identifiant vide : l'actuel est conservé (colonne UNIQUE NOT NULL)
+      const login = specialiteOrLogin.trim();
+      const { error } = await supabaseAdmin
+        .from('assistants')
+        .update({ nom, prenom, ...(login && { login }) })
+        .eq('id', profile.assistant_id);
+      if (error) throw error;
+    } else {
+      throw new Error("Ce compte n'est relié à aucune fiche dentiste ou assistant.");
+    }
+
+    // 3. Copie du nom dans les métadonnées du compte
+    const { error: metaError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
       user_metadata: { nom, prenom }
     });
-
-    // 3. Mettre à jour la table métier correspondante
-    if (profile.role === 'dentiste' && profile.dentiste_id) {
-      await supabaseAdmin
-        .from('dentistes')
-        .update({ nom, prenom, specialite: specialiteOrLogin })
-        .eq('id', profile.dentiste_id);
-    } else if (profile.role === 'assistant' && profile.assistant_id) {
-      await supabaseAdmin
-        .from('assistants')
-        .update({ nom, prenom, login: specialiteOrLogin })
-        .eq('id', profile.assistant_id);
-    }
+    if (metaError) throw metaError;
 
     revalidatePath('/dashboard/utilisateurs');
     return { success: true, error: null };
   } catch (err: any) {
     console.error('[admin.service] updateUser error:', err);
-    return { success: false, error: err.message || "Erreur lors de la modification de l'utilisateur" };
+    return { success: false, error: toUserMessage(err, "Erreur lors de la modification de l'utilisateur") };
   }
 }
 
@@ -238,11 +264,27 @@ export async function deleteUser(userId: string): Promise<{ success: boolean; er
       throw new Error('Vous ne pouvez pas supprimer votre propre compte.');
     }
 
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from('user_profiles')
+      .select('assistant_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
     // La suppression dans auth.users entraîne la suppression en cascade dans user_profiles
     // L'enregistrement dentiste ou assistant est conservé pour l'historique (ON DELETE SET NULL)
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     
     if (error) throw error;
+
+    // La fiche conservée garde son identifiant UNIQUE : le libérer pour pouvoir recréer le compte
+    if (profile?.assistant_id) {
+      const { error: loginError } = await supabaseAdmin
+        .from('assistants')
+        .update({ login: `supprime-${profile.assistant_id}` })
+        .eq('id', profile.assistant_id);
+      if (loginError) console.error('[admin.service] deleteUser, identifiant non libéré:', loginError);
+    }
 
     revalidatePath('/dashboard/utilisateurs');
     return { success: true, error: null };

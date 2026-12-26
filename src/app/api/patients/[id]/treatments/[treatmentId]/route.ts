@@ -10,9 +10,9 @@ export async function DELETE(
     const { id, treatmentId } = await params;
     const supabase = await createClientServer();
 
-    const { isAuthorized, error: authError } = await requireStaff();
+    const { isAuthorized, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     const { data: existing, error: fetchError } = await supabase

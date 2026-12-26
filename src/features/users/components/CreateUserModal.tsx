@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, User, Shield, Loader2, Briefcase, Key, Lock } from 'lucide-react';
+import { useToast } from '@/components/ui/toast';
 import { inviteUser } from '@/features/users/services/admin.service';
 
 interface CreateUserModalProps {
@@ -12,6 +13,7 @@ interface CreateUserModalProps {
 }
 
 export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUserModalProps) {
+  const toast = useToast();
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
   const [email, setEmail] = useState('');
@@ -37,7 +39,8 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
     }
 
     setLoading(true);
-    const { success, error: submitError } = await inviteUser(email, nom, prenom, role, specialiteOrLogin, password);
+    const { success, error: submitError } = await inviteUser(email, nom, prenom, role, specialiteOrLogin, password)
+      .catch(() => ({ success: false, error: 'Impossible de joindre le serveur. Vérifiez votre connexion.' }));
     setLoading(false);
 
     if (success) {
@@ -47,6 +50,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
       setRole('assistant');
       setSpecialiteOrLogin('');
       setPassword('');
+      toast.success('Utilisateur créé.');
       onSuccess();
     } else {
       setError(submitError || "Une erreur est survenue.");
@@ -201,6 +205,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: CreateUs
                     placeholder="jdupont"
                   />
                 </div>
+                <p className="text-[11px] text-slate-500">Doit être unique. Laissé vide, l&apos;email sera utilisé.</p>
               </div>
             )}
 

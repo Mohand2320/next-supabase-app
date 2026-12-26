@@ -9,7 +9,7 @@ export async function PATCH(
 ) {
   const guard = await requireStaff();
   if (!guard.isAuthorized) {
-    return NextResponse.json({ error: guard.error }, { status: 401 });
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
 
   try {
@@ -21,6 +21,11 @@ export async function PATCH(
     const body = await req.json();
     const validatedData = updateQueueStatusSchema.parse(body);
     
+    // L'annulation passe par DELETE, qui libère aussi la position dans la file
+    if (validatedData.statut === 'ANNULE') {
+      return NextResponse.json({ error: 'Utilisez « Retirer » pour enlever un patient de la file.' }, { status: 422 });
+    }
+
     const supabase = await createClientServer();
     
     const { data, error } = await supabase
@@ -39,7 +44,7 @@ export async function PATCH(
   } catch (err: any) {
     console.error('[PATCH /api/queue/[id]/status] Erreur:', err);
     if (err.name === 'ZodError') {
-      return NextResponse.json({ error: 'Données invalides', details: err.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Données invalides', details: err.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Erreur interne du serveur' }, { status: 500 });
   }

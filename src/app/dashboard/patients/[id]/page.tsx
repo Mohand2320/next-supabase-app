@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
   ArrowLeft, Edit2, Trash2, Loader2, Phone, Mail, MapPin,
-  Calendar, AlertTriangle, PlusCircle, Eye, X, AlertCircle
+  Calendar, AlertTriangle, CreditCard, PlusCircle, Eye, X, AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Patient, Treatment } from '@/features/patients/types/patient';
@@ -32,6 +32,7 @@ export default function PatientDetailPage() {
     setPage: setTreatmentPage,
     currentPage: treatmentPage,
     totalPages: treatmentTotalPages,
+    error: treatmentsError,
     reload,
   } = usePaginatedList<Treatment>(
     `/api/patients/${id}/treatments`,
@@ -93,9 +94,10 @@ export default function PatientDetailPage() {
     setConfirmDeleteTreatment(null);
     try {
       await deleteTreatment(id, confirmDeleteTreatment.id);
+      toast.success('Séance supprimée.');
       reload();
     } catch (err) {
-      console.error(err);
+      toast.error(err instanceof Error ? err.message : 'La séance n\'a pas pu être supprimée.');
     } finally {
       setDeletingTreatmentId(null);
     }
@@ -142,6 +144,7 @@ export default function PatientDetailPage() {
               {patient.phone && <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400 shrink-0" /> <span className="truncate">{patient.phone}</span></p>}
               {patient.email && <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400 shrink-0" /> <span className="truncate">{patient.email}</span></p>}
               {patient.address && <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400 shrink-0" /> <span className="truncate">{patient.address}</span></p>}
+              {patient.insurance_number && <p className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-slate-400 shrink-0" /> <span className="truncate">Assurance : {patient.insurance_number}</span></p>}
               <p className="flex items-center gap-2"><Calendar className="w-4 h-4 text-slate-400 shrink-0" /> Dossier créé le {formatDate(patient.created_at)}</p>
             </div>
           </div>
@@ -150,6 +153,11 @@ export default function PatientDetailPage() {
           <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm">
             <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-500" /> Médical</h4>
             <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                {/* « Non signalé » et pas « Non » : la base vaut faux par défaut, même si la question n'a pas été posée */}
+                <div><p className="font-medium text-slate-500 mb-1">Diabète</p>{patient.has_diabetes ? <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Diabétique</span> : <p className="text-slate-700">Non signalé</p>}</div>
+                <div><p className="font-medium text-slate-500 mb-1">Groupe sanguin</p><p className="text-slate-700">{patient.blood_type || 'Non renseigné'}</p></div>
+              </div>
               <div><p className="font-medium text-slate-500 mb-1">Allergies</p><p className="text-slate-700">{patient.allergies || 'Aucune connue'}</p></div>
               <div><p className="font-medium text-slate-500 mb-1">Antécédents</p><p className="text-slate-700">{patient.medical_history || 'Aucun'}</p></div>
               {patient.internal_notes && <div><p className="font-medium text-slate-500 mb-1">Notes internes</p><p className="text-slate-700 text-xs">{patient.internal_notes}</p></div>}
@@ -174,7 +182,12 @@ export default function PatientDetailPage() {
               </div>
           </div>
 
-          {treatments.length === 0 ? (
+          {treatmentsError ? (
+            <div className="p-6 text-center">
+              <p className="text-sm font-medium text-rose-600">{treatmentsError}</p>
+              <button onClick={reload} className="mt-3 text-sm text-blue-600 hover:underline">Réessayer</button>
+            </div>
+          ) : treatments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 sm:py-16 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-10 h-10 mb-2" aria-hidden="true"><path d="M12 2C7.46 2 4 5.5 4 10.5c0 3.2 1.8 6.5 3.5 8.5 1 1.2 2.5 2.8 4.5 2.8s3.5-1.6 4.5-2.8c1.7-2 3.5-5.3 3.5-8.5C20 5.5 16.54 2 12 2Z"/><path d="M9 6.5c1.2.8 3.5.8 6 0" strokeLinecap="round"/></svg><p className="text-sm">Aucun traitement enregistré</p></div>
           ) : (
             <>

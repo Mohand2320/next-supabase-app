@@ -46,6 +46,15 @@ export async function proxy(request: NextRequest) {
 
   const url = request.nextUrl.clone();
 
+  // Une redirection est une nouvelle réponse : y recopier les cookies de session
+  // rafraîchis ou effacés par Supabase, sinon ils sont perdus.
+  const redirectTo = (pathname: string) => {
+    url.pathname = pathname;
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
+
   // Vérification de is_active pour les utilisateurs connectés
   if (user) {
     const { data: profile } = await supabase
@@ -56,22 +65,19 @@ export async function proxy(request: NextRequest) {
 
     if (profile && profile.is_active === false) {
       await supabase.auth.signOut();
-      url.pathname = '/login';
-      return NextResponse.redirect(url);
+      return redirectTo('/login');
     }
   }
 
   // 3. Route Protection Logic
   // Protect /dashboard and /update-password
   if (!user && (url.pathname.startsWith('/dashboard') || url.pathname === '/update-password')) {
-    url.pathname = '/login';
-    return NextResponse.redirect(url);
+    return redirectTo('/login');
   }
 
   // Prevent logged-in users from accessing /login
   if (user && (url.pathname === '/login' || url.pathname === '/')) {
-    url.pathname = '/dashboard';
-    return NextResponse.redirect(url);
+    return redirectTo('/dashboard');
   }
 
   return response;

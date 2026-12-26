@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, User, Loader2, Briefcase, Key, Mail } from 'lucide-react';
+import { useToast } from '@/components/ui/toast';
 import { updateUser, AdminUserListItem } from '@/features/users/services/admin.service';
 
 interface EditUserModalProps {
@@ -13,6 +14,7 @@ interface EditUserModalProps {
 }
 
 export default function EditUserModal({ isOpen, onClose, onSuccess, user }: EditUserModalProps) {
+  const toast = useToast();
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
   const [specialiteOrLogin, setSpecialiteOrLogin] = useState('');
@@ -22,6 +24,7 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
 
   useEffect(() => {
     if (user) {
+      setError(null);
       setNom(user.nom || '');
       setPrenom(user.prenom || '');
       setSpecialiteOrLogin(user.role === 'dentiste' ? user.specialite || '' : user.login || '');
@@ -39,18 +42,18 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
     }
 
     setLoading(true);
-    const { success, error: submitError } = await updateUser(
-      user.id,
-      nom,
-      prenom,
-      specialiteOrLogin
-    );
-    setLoading(false);
-
-    if (success) {
-      onSuccess();
-    } else {
-      setError(submitError || "Une erreur est survenue.");
+    try {
+      const { success, error: submitError } = await updateUser(user.id, nom, prenom, specialiteOrLogin);
+      if (success) {
+        toast.success('Utilisateur modifié.');
+        onSuccess();
+      } else {
+        setError(submitError || "Une erreur est survenue.");
+      }
+    } catch {
+      setError('Impossible de joindre le serveur. Vérifiez votre connexion.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -159,7 +162,7 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
 
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-slate-700">
-                {user.role === 'dentiste' ? 'Spécialité (Optionnel)' : 'Identifiant (Optionnel)'}
+                {user.role === 'dentiste' ? 'Spécialité (Optionnel)' : 'Identifiant'}
               </label>
               <div className="relative">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -173,6 +176,9 @@ export default function EditUserModal({ isOpen, onClose, onSuccess, user }: Edit
                   placeholder={user.role === 'dentiste' ? 'Ex: Orthodontie' : 'Ex: m.dupont'}
                 />
               </div>
+              {user.role === 'assistant' && (
+                <p className="text-xs text-slate-500 mt-1">Doit être unique. Laissé vide, l&apos;identifiant actuel est conservé.</p>
+              )}
             </div>
 
 

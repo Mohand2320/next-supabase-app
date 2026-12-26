@@ -211,7 +211,7 @@ export default function UtilisateursPage() {
                         <td className="px-6 py-4 text-right">
                           <RowActions
                             actions={[
-                              { icon: Pencil, label: "Modifier l'utilisateur", onClick: () => openEditModal(u), disabled: isMe },
+                              { icon: Pencil, label: "Modifier l'utilisateur", onClick: () => openEditModal(u) },
                               { icon: Power, label: u.is_active ? 'Désactiver' : 'Activer', onClick: () => handleToggleStatus(u.id, u.is_active), disabled: isMe },
                               { icon: Trash2, label: 'Supprimer définitivement', onClick: () => handleDelete(u.id), disabled: isMe, variant: 'destructive' },
                             ]}

@@ -11,14 +11,14 @@ import { rdvCreateSchema, rdvCalendarQuerySchema } from '@/features/agenda/schem
 export async function GET(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireStaff();
+    const { isAuthorized, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     const url = new URL(request.url);
     const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1', 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') ?? '200', 10) || 200));
+    const limit = Math.min(1000, Math.max(1, parseInt(url.searchParams.get('limit') ?? '200', 10) || 200));
     const offset = (page - 1) * limit;
 
     const searchParam = url.searchParams.get('search') ?? '';
@@ -46,7 +46,8 @@ export async function GET(request: Request) {
       .select('id, patient_id, dentiste_id, date_heure, duree, statut, motif, observation, couleur, seance_id, nom_minimal, prenom_minimal, telephone_minimal, origine_annulation, cree_par, modifie_par, created_at, updated_at, patients(id, nom, prenom, telephone), dentistes(id, nom, prenom)', { count: 'exact' })
       .gte('date_heure', query.date_debut)
       .lte('date_heure', query.date_fin)
-      .order('date_heure', { ascending: query.sort === 'date_asc' });
+      .order('date_heure', { ascending: query.sort === 'date_asc' })
+      .order('id');
 
     if (query.dentiste_id) {
       builder = builder.eq('dentiste_id', query.dentiste_id);
@@ -104,9 +105,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, user, error: authError } = await requireStaff();
+    const { isAuthorized, user, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized || !user) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     const body = await request.json();

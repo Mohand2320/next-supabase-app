@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BLOOD_TYPES } from '@/features/patients/types/patient';
 
 /**
  * Schema for Patient creation/update
@@ -11,6 +12,11 @@ export const patientSchema = z.object({
   date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format de date invalide (AAAA-MM-JJ).').min(1, 'La date de naissance est obligatoire.'),
   gender: z.enum(['M', 'F'], { message: 'Le sexe est obligatoire.' }),
   address: z.string().optional().nullable(),
+  insurance_number: z.string().trim().max(50, "Le numéro d'assurance est trop long (50 caractères maximum).").optional().nullable(),
+  blood_type: z.enum([...BLOOD_TYPES, ''], { message: 'Groupe sanguin invalide.' }).optional().nullable(),
+  has_diabetes: z.boolean().optional(),
+  // Texte libre, éléments séparés par des virgules (stockés en TEXT[])
+  allergies: z.string().optional().nullable(),
   medical_history: z.string().optional().nullable(),
 });
 

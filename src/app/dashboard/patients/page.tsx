@@ -102,7 +102,7 @@ function PatientsContent() {
   return (
     <>
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-slate-200 bg-white/80 px-4 backdrop-blur-md sm:h-16 sm:px-8">
-        <div>
+        <div className="pl-10 lg:pl-0">
           <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Patients</h2>
 
         </div>

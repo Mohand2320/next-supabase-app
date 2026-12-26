@@ -133,7 +133,7 @@ export function ProfileSettings() {
 
           {data.role === 'assistant' && (
             <div className="space-y-2 sm:col-span-2">
-              <label className="block text-sm font-semibold text-slate-500 dark:text-slate-400">Identifiant de connexion (Login)</label>
+              <label className="block text-sm font-semibold text-slate-500 dark:text-slate-400">Identifiant</label>
               <div className="w-full rounded-xl bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5 text-slate-900 dark:text-slate-100 border border-slate-100 dark:border-slate-800 font-medium break-all">
                 {login || fallback}
               </div>

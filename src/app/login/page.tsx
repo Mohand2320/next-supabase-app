@@ -74,7 +74,7 @@ export default function Login() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-                Adresse e-mail ou identifiant
+                Adresse e-mail
               </label>
               <div className="relative">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -90,7 +90,7 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 sm:text-sm transition-all"
                   placeholder="contact@cabinet.fr"
-                  aria-label="Adresse e-mail ou identifiant"
+                  aria-label="Adresse e-mail"
                 />
               </div>
             </div>

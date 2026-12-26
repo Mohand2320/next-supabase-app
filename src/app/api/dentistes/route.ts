@@ -5,9 +5,9 @@ import { requireStaff } from '@/lib/auth/guards';
 export async function GET() {
   try {
     const supabase = await createClientServer();
-    const { isAuthorized, error: authError } = await requireStaff();
+    const { isAuthorized, error: authError, status: authStatus } = await requireStaff();
     if (!isAuthorized) {
-      return NextResponse.json({ error: authError }, { status: 403 });
+      return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
     const { data, error } = await supabase

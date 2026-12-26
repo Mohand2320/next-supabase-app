@@ -19,7 +19,7 @@ export async function GET(
 
     const url = new URL(request.url);
     const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1', 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') ?? '20', 10) || 20));
+    const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get('limit') ?? '20', 10) || 20));
     const offset = (page - 1) * limit;
 
     // Récupérer l'historique via la vue agrégée
@@ -43,6 +43,6 @@ export async function GET(
     });
   } catch (error: any) {
     console.error('[API_ERROR] GET /api/patients/[id]/treatments:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }

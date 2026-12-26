@@ -107,8 +107,9 @@ export const rdvConvertPatientSchema = z.object({
     nom: z.string().trim().min(1, 'Le nom est requis'),
     prenom: z.string().trim().min(1, 'Le prénom est requis'),
     telephone: z.string().trim().optional(),
-    date_naissance: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
-    sexe: z.enum(['M', 'F']).optional().nullable(),
+    // Obligatoires comme pour toute fiche patient : ne jamais inventer ces données
+    date_naissance: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La date de naissance est obligatoire.'),
+    sexe: z.enum(['M', 'F'], { message: 'Le sexe est obligatoire.' }),
   }).optional(),
 }).refine(
   (data) => {
